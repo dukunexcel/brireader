@@ -260,6 +260,12 @@
         let missingHeaderFiles = [];
 
         for (let file of files) {
+            // Deteksi jika file yang dibagikan ternyata benar-benar PDF asli (bukan CSV)
+            const headText = await file.slice(0, 5).text();
+            if (headText === '%PDF-') {
+                missingHeaderFiles.push(`${file.name} (ini file PDF asli, bukan CSV)`);
+                continue;
+            }
             const info = parseDateFromFilename(file.name);
             const result = await readCsvAsync(file);
             if (result.headers && result.headers.length > 0 && !result.headers.includes('TGL_TRAN')) {

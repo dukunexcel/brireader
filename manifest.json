@@ -30,7 +30,8 @@
         "text/comma-separated-values": [".csv"],
         "application/csv": [".csv"],
         "application/vnd.ms-excel": [".csv"],
-        "text/plain": [".csv"]
+        "text/plain": [".csv"],
+        "application/pdf": [".csv"]
       }
     }
   ],
@@ -51,7 +52,8 @@
             "application/csv",
             "application/vnd.ms-excel",
             "text/plain",
-            "application/octet-stream"
+            "application/octet-stream",
+            "application/pdf"
           ]
         }
       ]
