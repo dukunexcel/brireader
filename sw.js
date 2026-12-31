@@ -1,4 +1,4 @@
-const CACHE_NAME = 'brimo-reader-v11';
+const CACHE_NAME = 'brimo-reader-v12';
 const SHARE_DB_NAME = 'brimo-share-db';
 const SHARE_STORE_NAME = 'files';
 

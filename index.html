@@ -323,14 +323,14 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
                 const dt = new Date(item.savedAt || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
                 return `
                 <div class="border rounded-3 p-2 bg-white">
-                    <div class="d-flex align-items-start gap-2">
-                        <input type="checkbox" class="form-check-input mt-1 vault-check" value="${escapeHtml(item.id)}" checked>
+                    <label class="d-flex align-items-center justify-content-between gap-3 w-100" style="cursor:pointer;">
                         <div class="flex-grow-1 min-w-0">
                             <div class="fw-bold small" style="color:var(--blue);">${escapeHtml(item.periodLabel)}</div>
                             <div class="text-muted" style="font-size:0.72rem;">${item.rowCount} transaksi · Saldo akhir <strong class="num">${formatRupiah(item.saldoAkhir)}</strong></div>
                             <div class="text-muted text-truncate" style="font-size:0.68rem;">${escapeHtml(item.fileName)} · ${dt}</div>
                         </div>
-                    </div>
+                        <input type="checkbox" class="form-check-input flex-shrink-0 m-0 vault-check" style="width:1.35rem; height:1.35rem;" value="${escapeHtml(item.id)}" checked>
+                    </label>
                     <div class="d-flex justify-content-end gap-1 mt-2">
                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.72rem;" onclick="bukaSatuArsip('${escapeHtml(item.id)}')">Buka</button>
                         <button type="button" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:0.72rem;" onclick="unduhCsvDariArsip('${escapeHtml(item.id)}')">⬇ .csv</button>
