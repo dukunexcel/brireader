@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BRImo Statement - Accounting View & Recap</title>
-    
+
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#00529C">
 
@@ -16,27 +16,31 @@
     <style>
         body { background-color: #f0f2f5; padding: 20px; font-family: 'Segoe UI', sans-serif; }
         .main-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 30px; }
-        .header-bri { color: #00529C; font-weight: 800; border-bottom: 4px solid #F37021; padding-bottom: 10px; margin-bottom: 25px; text-transform: uppercase; }
-        
+        .header-bri { color: #00529C; font-weight: 800; border-bottom: 4px solid #F37021; padding-bottom: 10px; margin-bottom: 20px; text-transform: uppercase; }
+
         .recap-section { background: #e9ecef; padding: 20px; border-radius: 10px; margin-bottom: 40px; border: 1px solid #dee2e6; }
         .file-section { background: white; padding: 20px; border-radius: 10px; margin-bottom: 30px; border-left: 5px solid #00529C; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         .file-title { color: #00529C; margin-bottom: 15px; font-weight: bold; border-bottom: 1px solid #eee; padding-bottom: 10px; }
-        
-        /* Style Kolom Akuntansi */
+
         .acc-column {
             display: inline-block;
-            width: 120px; 
+            width: 120px;
             text-align: right;
             font-family: 'Courier New', Courier, monospace;
             font-weight: 500;
         }
-        
-        .text-debet { color: #198754; } 
-        .text-kredit { color: #dc3545; } 
-        
+
+        .text-debet { color: #198754; }
+        .text-kredit { color: #dc3545; }
+
         .table thead { background-color: #00529C; color: white; text-align: center; vertical-align: middle; }
         .table-recap thead { background-color: #343a40; }
         .table td { vertical-align: middle; }
+
+        @media (max-width: 576px) {
+            body { padding: 10px; }
+            .main-card { padding: 18px; }
+        }
 
         @media print {
             .no-print { display: none !important; }
@@ -50,10 +54,13 @@
 <div class="container">
     <div class="main-card no-print">
         <h2 class="header-bri">Pembaca Laporan BRImo</h2>
-        <p class="text-muted small">Mapping: Bank Kredit = Nasabah Debet (Masuk) | Bank Debet = Nasabah Kredit (Keluar)</p>
+        <p class="text-muted small mb-3">Mapping: Bank Kredit = Nasabah Debet (Masuk) | Bank Debet = Nasabah Kredit (Keluar)</p>
+
+        <div id="statusInfo" class="alert d-none py-2 small" role="alert"></div>
+
         <div class="row g-3">
             <div class="col-md-6">
-                <input class="form-control form-control-lg" type="file" id="csvFiles" accept=".csv" multiple>
+                <input class="form-control form-control-lg" type="file" id="csvFiles" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" multiple>
             </div>
             <div class="col-md-2">
                 <button class="btn btn-primary btn-lg w-100" onclick="mulaiProses()">Proses</button>
@@ -65,6 +72,14 @@
                 <button class="btn btn-danger btn-lg w-100" id="btnPdf" onclick="eksporKePdf()" disabled>PDF</button>
             </div>
         </div>
+
+        <details class="mt-3 text-muted small">
+            <summary style="cursor: pointer; color: #00529C;"><strong>Susah menemukan file CSV BRImo di Android?</strong></summary>
+            <div class="mt-2 ps-2 border-start border-3 border-primary">
+                <p class="mb-1"><strong>Cara tercepat (tanpa cari folder):</strong> Instal PWA ini dari Chrome (<em>Tambahkan ke layar utama / Instal aplikasi</em>). Setelah itu, dari aplikasi File Manager / Google Files / notifikasi unduhan BRImo, ketuk <strong>Bagikan (Share)</strong> lalu pilih <strong>BRImo Reader</strong>.</p>
+                <p class="mb-0"><strong>Jika memilih file manual:</strong> Cek folder <code>Download</code> (Unduhan) atau <code>Documents</code> di penyimpanan internal, atau ketik <code>.csv</code> di kolom pencarian File Manager.</p>
+            </div>
+        </details>
     </div>
 
     <div id="printArea">
@@ -74,11 +89,82 @@
 </div>
 
 <script>
-    // === REGISTRASI SERVICE WORKER & FILE HANDLING API (PWA) ===
+    const SHARE_DB_NAME = 'brimo-share-db';
+    const SHARE_STORE_NAME = 'files';
+
+    // === REGISTRASI SERVICE WORKER, SHARE TARGET & FILE HANDLING API (PWA) ===
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(console.error);
     }
 
+    function showStatus(message, type = 'info') {
+        const box = document.getElementById('statusInfo');
+        box.className = `alert alert-${type} py-2 small`;
+        box.textContent = message;
+    }
+
+    function openShareDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(SHARE_DB_NAME, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(SHARE_STORE_NAME)) {
+                    db.createObjectStore(SHARE_STORE_NAME, { autoIncrement: true });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function loadSharedFilesFromIDB() {
+        try {
+            const db = await openShareDB();
+            const entries = await new Promise((resolve, reject) => {
+                const tx = db.transaction(SHARE_STORE_NAME, 'readonly');
+                const store = tx.objectStore(SHARE_STORE_NAME);
+                const getAll = store.getAll();
+                getAll.onsuccess = () => resolve(getAll.result || []);
+                getAll.onerror = () => reject(getAll.error);
+            });
+
+            if (entries.length > 0) {
+                const txClear = db.transaction(SHARE_STORE_NAME, 'readwrite');
+                txClear.objectStore(SHARE_STORE_NAME).clear();
+            }
+            db.close();
+
+            const files = entries.map((entry) => new File(
+                [entry.buffer],
+                entry.name || 'mutasi_brimo.csv',
+                { type: entry.type || 'text/csv', lastModified: entry.lastModified || Date.now() }
+            ));
+
+            if (files.length > 0) {
+                showStatus(`Menerima ${files.length} file CSV dari menu Bagikan Android.`, 'success');
+                await eksekusiData(files);
+            } else {
+                showStatus('Tidak ada file CSV yang diterima dari menu Bagikan.', 'warning');
+            }
+        } catch (err) {
+            console.error('Gagal membaca file dari IndexedDB:', err);
+            showStatus('Gagal membaca file CSV yang dibagikan. Silakan coba pilih manual.', 'danger');
+        }
+    }
+
+    // Handler untuk "Bagikan ke BRImo Reader" (Android Web Share Target)
+    window.addEventListener('DOMContentLoaded', () => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('shared') === '1') {
+            window.history.replaceState({}, document.title, window.location.pathname);
+            loadSharedFilesFromIDB();
+        } else if (params.get('share_error') === '1') {
+            window.history.replaceState({}, document.title, window.location.pathname);
+            showStatus('Gagal memproses file yang dibagikan. Pastikan file berformat CSV.', 'danger');
+        }
+    });
+
+    // Handler untuk "Buka dengan..." di Desktop Chrome / Edge (File Handling API)
     if ('launchQueue' in window) {
         window.launchQueue.setConsumer(async (launchParams) => {
             if (launchParams.files && launchParams.files.length > 0) {
@@ -87,7 +173,7 @@
                     const file = await handle.getFile();
                     files.push(file);
                 }
-                // Otomatis proses file yang dibuka via "Buka dengan..." di Android
+                showStatus(`Membuka ${files.length} file CSV secara langsung.`, 'success');
                 eksekusiData(files);
             }
         });
@@ -96,22 +182,62 @@
     // === VARIABEL GLOBAL ===
     let consolidatedData = [];
     let recapDataArray = [];
-    let allFilesData = []; 
-    const monthMap = { "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6, "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12 };
+    let allFilesData = [];
+    const monthMap = {
+        "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "mei": 5,
+        "jun": 6, "jul": 7, "aug": 8, "agu": 8, "sep": 9,
+        "oct": 10, "okt": 10, "nov": 11, "dec": 12, "des": 12
+    };
+
+    function parseNominal(val) {
+        if (typeof val === 'number') return isNaN(val) ? 0 : val;
+        if (val === null || val === undefined) return 0;
+        let s = String(val).trim();
+        if (!s || s === '-') return 0;
+        s = s.replace(/[^\d.,-]/g, '');
+        if (!s) return 0;
+
+        // Tangani format ribuan & desimal Indonesia (1.500.000,00) atau internasional (1,500,000.00)
+        const hasComma = s.includes(',');
+        const hasDot = s.includes('.');
+        if (hasComma && hasDot) {
+            if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+                s = s.replace(/\./g, '').replace(',', '.');
+            } else {
+                s = s.replace(/,/g, '');
+            }
+        } else if (hasComma && !hasDot) {
+            const parts = s.split(',');
+            if (parts.length === 2 && parts[1].length <= 2) {
+                s = s.replace(',', '.');
+            } else {
+                s = s.replace(/,/g, '');
+            }
+        } else if (hasDot && !hasComma) {
+            const parts = s.split('.');
+            if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
+                s = s.replace(/\./g, '');
+            }
+        }
+
+        const num = parseFloat(s);
+        return isNaN(num) ? 0 : num;
+    }
 
     function formatAccounting(number, extraClass = "") {
-        if (isNaN(number) || number === null || number === "" || number === 0) {
+        const val = parseNominal(number);
+        if (isNaN(val) || val === 0) {
             return `<div class="text-center"><span class="acc-column text-muted">-</span></div>`;
         }
-        const formatted = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(number);
+        const formatted = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(val);
         return `<div class="text-center"><span class="acc-column ${extraClass}">${formatted}</span></div>`;
     }
 
     function parseDateFromFilename(fileName) {
         const match = fileName.match(/([a-zA-Z]+)(20\d{2})/);
         if (match) {
-            const monthStr = match[1].substring(0, 3);
-            const year = parseInt(match[2]);
+            const monthStr = match[1].substring(0, 3).toLowerCase();
+            const year = parseInt(match[2], 10);
             return { sortVal: (year * 100) + (monthMap[monthStr] || 0), label: match[0] };
         }
         return { sortVal: 0, label: fileName };
@@ -129,22 +255,34 @@
     async function eksekusiData(files) {
         document.getElementById('recapOutput').innerHTML = "";
         document.getElementById('detailOutput').innerHTML = "<div class='text-center'>Memproses data...</div>";
-        
-        allFilesData = []; 
+
+        allFilesData = [];
+        let missingHeaderFiles = [];
 
         for (let file of files) {
             const info = parseDateFromFilename(file.name);
-            const content = await readCsvAsync(file);
-            allFilesData.push({ info, data: content });
+            const result = await readCsvAsync(file);
+            if (result.headers && result.headers.length > 0 && !result.headers.includes('TGL_TRAN')) {
+                missingHeaderFiles.push(`${file.name} (kolom ditemukan: ${result.headers.join(', ')})`);
+            }
+            allFilesData.push({ info, data: result.data });
+        }
+
+        if (missingHeaderFiles.length > 0) {
+            showStatus(
+                `Format kolom berbeda dari BRImo standar pada: ${missingHeaderFiles.join(' | ')}`,
+                'warning'
+            );
         }
 
         // Urutkan file berdasarkan kronologi periode/bulan
         allFilesData.sort((a, b) => a.info.sortVal - b.info.sortVal);
 
-        updateView(); 
+        updateView();
 
-        document.getElementById('btnExcel').disabled = false;
-        document.getElementById('btnPdf').disabled = false;
+        const hasRows = allFilesData.some((f) => f.data.length > 0);
+        document.getElementById('btnExcel').disabled = !hasRows;
+        document.getElementById('btnPdf').disabled = !hasRows;
     }
 
     // Fungsi render ulang tampilan & rekap
@@ -153,7 +291,7 @@
         recapDataArray = [];
         document.getElementById('detailOutput').innerHTML = "";
         document.getElementById('recapOutput').innerHTML = "";
-        
+
         allFilesData.forEach((obj, fileIndex) => {
             calculateRecap(obj.info.label, obj.data);
             renderTable(obj.info.label, obj.data, fileIndex);
@@ -165,39 +303,49 @@
     // Fungsi hapus baris tertentu
     function hapusBaris(fileIndex, rowIndex) {
         allFilesData[fileIndex].data.splice(rowIndex, 1);
-        updateView(); // Hitung ulang & perbarui tabel
+        updateView();
     }
 
     function readCsvAsync(file) {
         return new Promise((resolve) => {
             Papa.parse(file, {
-                header: true, 
+                header: true,
                 skipEmptyLines: true,
+                delimitersToGuess: [',', ';', '\t', '|'],
+                transformHeader: (h) => h.replace(/^\uFEFF/, '').trim(),
                 complete: (res) => {
-                    let sorted = res.data.sort((a,b) => new Date(a.TGL_TRAN) - new Date(b.TGL_TRAN));
-                    resolve(sorted);
-                }
+                    const headers = res.meta && res.meta.fields ? res.meta.fields : [];
+                    const validRows = (res.data || []).filter((row) => Object.values(row).some((v) => String(v || '').trim() !== ''));
+                    const sorted = validRows.sort((a, b) => {
+                        const tA = new Date(a.TGL_TRAN || 0).getTime();
+                        const tB = new Date(b.TGL_TRAN || 0).getTime();
+                        if (isNaN(tA) || isNaN(tB)) return 0;
+                        return tA - tB;
+                    });
+                    resolve({ headers, data: sorted });
+                },
+                error: () => resolve({ headers: [], data: [] })
             });
         });
     }
 
     function calculateRecap(label, data) {
-        if (data.length === 0) return; // Lewati jika semua data pada periode ini telah dihapus
+        if (data.length === 0) return;
 
         let totalDebet = 0;
         let totalKredit = 0;
-        
+
         data.forEach(row => {
-            totalDebet += parseFloat(row.MUTASI_KREDIT) || 0;
-            totalKredit += parseFloat(row.MUTASI_DEBET) || 0;
+            totalDebet += parseNominal(row.MUTASI_KREDIT);
+            totalKredit += parseNominal(row.MUTASI_DEBET);
         });
 
         recapDataArray.push({
             periode: label,
-            saldoAwal: parseFloat(data[0].SALDO_AWAL_MUTASI) || 0,
+            saldoAwal: parseNominal(data[0].SALDO_AWAL_MUTASI),
             debet: totalDebet,
             kredit: totalKredit,
-            saldoAkhir: parseFloat(data[data.length - 1].SALDO_AKHIR_MUTASI) || 0
+            saldoAkhir: parseNominal(data[data.length - 1].SALDO_AKHIR_MUTASI)
         });
     }
 
@@ -205,7 +353,7 @@
         if (recapDataArray.length === 0) return;
         const container = document.getElementById('recapOutput');
         let rowsHtml = "";
-        
+
         recapDataArray.forEach((item, idx) => {
             rowsHtml += `
                 <tr>
@@ -240,35 +388,38 @@
     }
 
     function renderTable(label, data, fileIndex) {
-        if (data.length === 0) return; 
+        if (data.length === 0) return;
         const container = document.getElementById('detailOutput');
         const section = document.createElement('div');
         section.className = "file-section";
-        
+
         let rowsHtml = "";
         data.forEach((row, idx) => {
-            const nDebet = parseFloat(row.MUTASI_KREDIT) || 0;
-            const nKredit = parseFloat(row.MUTASI_DEBET) || 0;
-            
+            const nSaldoAwal = parseNominal(row.SALDO_AWAL_MUTASI);
+            const nDebet = parseNominal(row.MUTASI_KREDIT);
+            const nKredit = parseNominal(row.MUTASI_DEBET);
+            const nSaldoAkhir = parseNominal(row.SALDO_AKHIR_MUTASI);
+            const keterangan = row.REMARK_CUSTOM || "";
+
             consolidatedData.push({
                 "Periode": label,
-                "Tanggal": row.TGL_TRAN,
-                "Saldo Awal": parseFloat(row.SALDO_AWAL_MUTASI),
+                "Tanggal": row.TGL_TRAN || "",
+                "Saldo Awal": nSaldoAwal,
                 "Debit (Masuk)": nDebet,
                 "Kredit (Keluar)": nKredit,
-                "Saldo Akhir": parseFloat(row.SALDO_AKHIR_MUTASI),
-                "Keterangan": row.REMARK_CUSTOM
+                "Saldo Akhir": nSaldoAkhir,
+                "Keterangan": keterangan
             });
 
             rowsHtml += `
                 <tr>
                     <td class="text-center">${idx + 1}</td>
-                    <td class="text-center small">${row.TGL_TRAN}</td>
-                    <td>${formatAccounting(row.SALDO_AWAL_MUTASI)}</td>
+                    <td class="text-center small">${row.TGL_TRAN || "-"}</td>
+                    <td>${formatAccounting(nSaldoAwal)}</td>
                     <td>${formatAccounting(nDebet, "text-debet")}</td>
                     <td>${formatAccounting(nKredit, "text-kredit")}</td>
-                    <td>${formatAccounting(row.SALDO_AKHIR_MUTASI, "fw-bold")}</td>
-                    <td><small>${row.REMARK_CUSTOM}</small></td>
+                    <td>${formatAccounting(nSaldoAkhir, "fw-bold")}</td>
+                    <td><small>${keterangan}</small></td>
                     <td class="text-center no-print">
                         <button class="btn btn-danger btn-sm" onclick="hapusBaris(${fileIndex}, ${idx})">❌</button>
                     </td>
