@@ -127,8 +127,11 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
                 Buka Arsip (<span id="emptyVaultCount">0</span>)
             </button>
         </div>
-        <p class="text-muted small mt-3 mb-0">
+        <p class="text-muted small mt-3 mb-1">
             Mapping otomatis: Bank Kredit = <strong>Masuk (Debet)</strong> · Bank Debet = <strong>Keluar (Kredit)</strong>
+        </p>
+        <p class="small mb-0" style="color:var(--in);">
+            🔒 <strong>Privasi 100% lokal:</strong> semua file CSV hanya diproses di browser perangkat Anda dan tidak pernah diunggah ke server.
         </p>
     </section>
 
@@ -325,7 +328,10 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
                 <div class="border rounded-3 p-2 bg-white">
                     <label class="d-flex align-items-center justify-content-between gap-3 w-100" style="cursor:pointer;">
                         <div class="flex-grow-1 min-w-0">
-                            <div class="fw-bold small" style="color:var(--blue);">${escapeHtml(item.periodLabel)}</div>
+                            <div class="d-flex align-items-center gap-1 flex-wrap">
+                                <span class="fw-bold small" style="color:var(--blue);">${escapeHtml(item.periodLabel)}</span>
+                                <span class="badge bg-light text-secondary border" style="font-size:0.62rem;">${escapeHtml(item.bankName || 'BRImo')}</span>
+                            </div>
                             <div class="text-muted" style="font-size:0.72rem;">${item.rowCount} transaksi · Saldo akhir <strong class="num">${formatRupiah(item.saldoAkhir)}</strong></div>
                             <div class="text-muted text-truncate" style="font-size:0.68rem;">${escapeHtml(item.fileName)} · ${dt}</div>
                         </div>
@@ -786,19 +792,23 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
             const rawInfo = parseDateFromFilename(cleanedName);
             const rawText = await file.text();
             const result = await readCsvAsync(file);
-            if (result.headers && result.headers.length > 0 && !result.headers.includes('TGL_TRAN')) {
-                missingHeaderFiles.push(`${cleanedName} (kolom ditemukan: ${result.headers.join(', ')})`);
+            if (result.bankId === 'generic' && result.headers && result.headers.length > 0) {
+                showStatus(`Terdeteksi format CSV non-BRImo pada ${cleanedName}. Dibaca dengan mode CSV Umum (kolom: ${result.headers.join(', ')}).`, 'info');
             }
             const info = inferPeriodLabel(rawInfo, result.data);
             allFilesData.push({ info, data: result.data });
 
             if (offerSave && result.data.length > 0) {
                 const norekSuffix = String(result.data[0].NOREK || '').slice(-4) || 'rek';
-                const vaultId = `${info.sortVal || cleanedName}_${norekSuffix}`;
+                const bankId = result.bankId || 'bri';
+                const bankName = result.bankName || 'BRImo';
+                const vaultId = `${bankId}_${info.sortVal || cleanedName}_${norekSuffix}`;
                 const sAwal = parseNominal(result.data[0].SALDO_AWAL_MUTASI);
                 const sAkhir = parseNominal(result.data[result.data.length - 1].SALDO_AKHIR_MUTASI);
                 newPending.push({
                     id: vaultId,
+                    bankId,
+                    bankName,
                     fileName: cleanedName,
                     periodLabel: info.label,
                     sortVal: info.sortVal || 0,
@@ -867,7 +877,7 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
         });
 
         if (opts.sort === 'desc') {
-            indexed.sort((a, b) => (new Date(b.row.TGL_TRAN || 0).getTime() || 0) - (new Date(a.row.TGL_TRAN || 0).getTime() || 0));
+            indexed.sort((a, b) => parseSortTime(b.row.TGL_TRAN) - parseSortTime(a.row.TGL_TRAN));
         } else if (opts.sort === 'max') {
             indexed.sort((a, b) => {
                 const maxA = Math.max(parseNominal(a.row.MUTASI_KREDIT), parseNominal(a.row.MUTASI_DEBET));
@@ -875,7 +885,7 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
                 return maxB - maxA;
             });
         } else {
-            indexed.sort((a, b) => (new Date(a.row.TGL_TRAN || 0).getTime() || 0) - (new Date(b.row.TGL_TRAN || 0).getTime() || 0));
+            indexed.sort((a, b) => parseSortTime(a.row.TGL_TRAN) - parseSortTime(b.row.TGL_TRAN));
         }
 
         return indexed;
@@ -942,26 +952,271 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
         showStatus('Semua baris yang dihapus telah dipulihkan.', 'info');
     }
 
+
+    // === ADAPTER MULTI-BANK (BRImo, BCA, BNI, BSI & CSV Umum) ===
+    function parseDbCrAmount(val) {
+        const s = String(val ?? '').trim();
+        if (!s) return { matched: false, masuk: 0, keluar: 0 };
+        const m = s.match(/^\s*([+-]?[\d.,\s]+?)\s*(DB|CR|D|K)\s*$/i);
+        if (!m) return { matched: false, masuk: 0, keluar: 0 };
+        const amt = Math.abs(parseNominal(m[1]));
+        const flag = m[2].toUpperCase();
+        if (flag === 'CR' || flag === 'K') return { matched: true, masuk: amt, keluar: 0 };
+        return { matched: true, masuk: 0, keluar: amt };
+    }
+
+    function parseBankDateToIso(str) {
+        if (!str) return '';
+        const s = String(str).trim();
+        // Format ISO: YYYY-MM-DD (optional HH:MM:SS)
+        let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{2}:\d{2}(?::\d{2})?))?/);
+        if (m) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${m[1]}-${pad(m[2])}-${pad(m[3])}${m[4] ? ' ' + m[4] : ''}`;
+        }
+        // Format Indonesia: DD/MM/YYYY atau DD-MM-YYYY (optional HH:MM:SS)
+        m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[ T](\d{2}:\d{2}(?::\d{2})?))?/);
+        if (m) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${m[3]}-${pad(m[2])}-${pad(m[1])}${m[4] ? ' ' + m[4] : ''}`;
+        }
+        return s;
+    }
+
+    function parseSortTime(str) {
+        const iso = parseBankDateToIso(str);
+        const t = new Date(iso.replace(' ', 'T')).getTime();
+        return isNaN(t) ? 0 : t;
+    }
+
+    function stripPreambleHeader(rawText) {
+        const text = String(rawText || '').replace(/^\uFEFF/, '');
+        const lines = text.split(/\r?\n/);
+        const maxScan = Math.min(lines.length, 30);
+        let norekHint = '';
+        let headerIndex = 0;
+
+        for (let i = 0; i < maxScan; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+            // Tangkap info nomor rekening dari baris kop BCA/bank lain jika ada
+            if (!norekHint) {
+                const nm = line.match(/(?:no\.?\s*rekening|account\s*no\.?)\s*[:,=]?\s*([\d\s-]{6,})/i);
+                if (nm) norekHint = nm[1].replace(/\D/g, '');
+            }
+            const low = line.toLowerCase();
+            const hasDate = /(tgl_tran|tanggal\s*transaksi|\btanggal\b|post\s*date|\bposting\s*date\b|\bdate\b)/i.test(low);
+            const hasValue = /(mutasi_kredit|mutasi_debet|keterangan|description|uraian|\bjumlah\b|\bamount\b|\bdebet\b|\bdebit\b|\bkredit\b|\bcredit\b|\bsaldo\b|\bbalance\b)/i.test(low);
+            const looksMultiCol = /[,;\t|]/.test(line);
+            if (hasDate && hasValue && looksMultiCol) {
+                headerIndex = i;
+                break;
+            }
+        }
+        return { csvText: lines.slice(headerIndex).join('\n'), norekHint };
+    }
+
+    function pickField(row, patterns) {
+        for (const key of Object.keys(row)) {
+            const norm = key.toLowerCase().trim();
+            if (patterns.some((p) => p.test(norm))) return row[key];
+        }
+        return '';
+    }
+
+    const BANK_ADAPTERS = [
+        {
+            id: 'bri',
+            name: 'BRImo',
+            detect: (headers) => headers.includes('TGL_TRAN') && (headers.includes('MUTASI_KREDIT') || headers.includes('MUTASI_DEBET')),
+            normalize: (row) => ({
+                ...row,
+                TGL_TRAN: parseBankDateToIso(row.TGL_TRAN),
+                SALDO_AWAL_MUTASI: parseNominal(row.SALDO_AWAL_MUTASI),
+                MUTASI_KREDIT: parseNominal(row.MUTASI_KREDIT),
+                MUTASI_DEBET: parseNominal(row.MUTASI_DEBET),
+                SALDO_AKHIR_MUTASI: parseNominal(row.SALDO_AKHIR_MUTASI),
+                REMARK_CUSTOM: row.REMARK_CUSTOM || row.DESK_TRAN || '',
+                DESK_TRAN: row.DESK_TRAN || '',
+                NOREK: row.NOREK || '',
+                _bankId: 'bri',
+                _bankName: 'BRImo'
+            })
+        },
+        {
+            id: 'bca',
+            name: 'BCA',
+            detect: (headers) => {
+                const h = headers.map((x) => x.toLowerCase().trim());
+                return h.some((x) => x.includes('tanggal transaksi')) && h.some((x) => x.includes('jumlah') || x.includes('keterangan'));
+            },
+            normalize: (row, norekHint) => {
+                const tgl = parseBankDateToIso(pickField(row, [/tanggal\s*transaksi/, /^tanggal/]));
+                const ket = pickField(row, [/keterangan/, /uraian/, /deskripsi/]);
+                const jmlRaw = pickField(row, [/jumlah/, /mutasi/, /nominal/]);
+                const saldo = parseNominal(pickField(row, [/saldo/]));
+                const dbcr = parseDbCrAmount(jmlRaw);
+                let masuk = 0, keluar = 0;
+                if (dbcr.matched) {
+                    masuk = dbcr.masuk;
+                    keluar = dbcr.keluar;
+                } else {
+                    const v = parseNominal(jmlRaw);
+                    if (v >= 0) masuk = v; else keluar = Math.abs(v);
+                }
+                const saldoAwal = saldo ? (saldo - masuk + keluar) : 0;
+                return {
+                    ...row,
+                    TGL_TRAN: tgl,
+                    SALDO_AWAL_MUTASI: saldoAwal,
+                    MUTASI_KREDIT: masuk,
+                    MUTASI_DEBET: keluar,
+                    SALDO_AKHIR_MUTASI: saldo,
+                    REMARK_CUSTOM: String(ket || '-').trim(),
+                    DESK_TRAN: String(pickField(row, [/cabang/, /branch/]) || ''),
+                    NOREK: norekHint || '',
+                    _bankId: 'bca',
+                    _bankName: 'BCA'
+                };
+            }
+        },
+        {
+            id: 'bni',
+            name: 'BNI',
+            detect: (headers) => {
+                const h = headers.map((x) => x.toLowerCase().trim());
+                return h.some((x) => /post(ing)?\s*date/.test(x)) && h.some((x) => /db\s*\/\s*cr/.test(x));
+            },
+            normalize: (row, norekHint) => {
+                const tgl = parseBankDateToIso(pickField(row, [/post(ing)?\s*date/, /effective\s*date/, /date/]));
+                const ket = pickField(row, [/description/, /keterangan/]);
+                const amt = Math.abs(parseNominal(pickField(row, [/amount/, /nominal/])));
+                const flag = String(pickField(row, [/db\s*\/\s*cr/]) || '').toUpperCase().trim();
+                const masuk = (flag === 'CR' || flag === 'C' || flag === 'K') ? amt : 0;
+                const keluar = (flag === 'DB' || flag === 'D') ? amt : 0;
+                const saldo = parseNominal(pickField(row, [/balance/, /saldo/]));
+                const saldoAwal = saldo ? (saldo - masuk + keluar) : 0;
+                return {
+                    ...row,
+                    TGL_TRAN: tgl,
+                    SALDO_AWAL_MUTASI: saldoAwal,
+                    MUTASI_KREDIT: masuk,
+                    MUTASI_DEBET: keluar,
+                    SALDO_AKHIR_MUTASI: saldo,
+                    REMARK_CUSTOM: String(ket || '-').trim(),
+                    DESK_TRAN: String(pickField(row, [/branch/, /journal/]) || ''),
+                    NOREK: norekHint || '',
+                    _bankId: 'bni',
+                    _bankName: 'BNI'
+                };
+            }
+        },
+        {
+            id: 'bsi',
+            name: 'BSI',
+            detect: (headers) => {
+                const h = headers.map((x) => x.toLowerCase().trim());
+                return h.includes('tanggal') && h.includes('keterangan') && h.some((x) => x === 'debit' || x === 'debet') && h.some((x) => x === 'kredit');
+            },
+            normalize: (row, norekHint) => {
+                const tgl = parseBankDateToIso(pickField(row, [/^tanggal/]));
+                const ket = pickField(row, [/keterangan/, /uraian/]);
+                const keluar = Math.abs(parseNominal(pickField(row, [/^debit$/, /^debet$/])));
+                const masuk = Math.abs(parseNominal(pickField(row, [/^kredit$/])));
+                const saldo = parseNominal(pickField(row, [/saldo/]));
+                const saldoAwal = saldo ? (saldo - masuk + keluar) : 0;
+                return {
+                    ...row,
+                    TGL_TRAN: tgl,
+                    SALDO_AWAL_MUTASI: saldoAwal,
+                    MUTASI_KREDIT: masuk,
+                    MUTASI_DEBET: keluar,
+                    SALDO_AKHIR_MUTASI: saldo,
+                    REMARK_CUSTOM: String(ket || '-').trim(),
+                    DESK_TRAN: '',
+                    NOREK: norekHint || '',
+                    _bankId: 'bsi',
+                    _bankName: 'BSI'
+                };
+            }
+        },
+        {
+            id: 'generic',
+            name: 'CSV Umum',
+            detect: () => true,
+            normalize: (row, norekHint) => {
+                const tgl = parseBankDateToIso(pickField(row, [/^(tgl|tanggal|date|post.?date|waktu)/]));
+                const ket = pickField(row, [/(keterangan|deskripsi|uraian|description|remark|memo|berita)/]);
+                const saldo = parseNominal(pickField(row, [/(saldo.?akhir|saldo|balance)/]));
+                const saldoAwalRaw = pickField(row, [/(saldo.?awal|opening)/]);
+                const rawKredit = pickField(row, [/(kredit|credit|\bcr\b|masuk|setoran)/]);
+                const rawDebet = pickField(row, [/(debet|debit|\bdb\b|keluar|tarikan)/]);
+                const mutasi = pickField(row, [/(mutasi|jumlah|nominal|amount)/]);
+                const tipe = String(pickField(row, [/(tipe|type|jenis|dk|glsign|db\s*\/\s*cr)/]) || '').toUpperCase();
+
+                let nMasuk = parseNominal(rawKredit);
+                let nKeluar = parseNominal(rawDebet);
+                if (nMasuk === 0 && nKeluar === 0 && mutasi !== '') {
+                    const dbcr = parseDbCrAmount(mutasi);
+                    if (dbcr.matched) {
+                        nMasuk = dbcr.masuk;
+                        nKeluar = dbcr.keluar;
+                    } else {
+                        const mVal = parseNominal(mutasi);
+                        if (/CR|KREDIT|MASUK|\+|^K$/.test(tipe)) nMasuk = Math.abs(mVal);
+                        else if (/DB|DEBET|DEBIT|KELUAR|-|^D$/.test(tipe)) nKeluar = Math.abs(mVal);
+                        else if (mVal >= 0) nMasuk = mVal;
+                        else nKeluar = Math.abs(mVal);
+                    }
+                }
+                const saldoAwal = saldoAwalRaw !== '' ? parseNominal(saldoAwalRaw) : (saldo ? (saldo - nMasuk + nKeluar) : 0);
+
+                return {
+                    ...row,
+                    TGL_TRAN: String(tgl || ''),
+                    SALDO_AWAL_MUTASI: saldoAwal,
+                    MUTASI_KREDIT: nMasuk,
+                    MUTASI_DEBET: nKeluar,
+                    SALDO_AKHIR_MUTASI: saldo,
+                    REMARK_CUSTOM: String(ket || '-').trim(),
+                    DESK_TRAN: '',
+                    NOREK: String(pickField(row, [/(norek|rekening|account)/]) || norekHint || ''),
+                    _bankId: 'generic',
+                    _bankName: 'CSV Umum'
+                };
+            }
+        }
+    ];
+
+    function detectBankAdapter(headers) {
+        return BANK_ADAPTERS.find((a) => a.detect(headers)) || BANK_ADAPTERS[BANK_ADAPTERS.length - 1];
+    }
+
     function readCsvAsync(file) {
-        return new Promise((resolve) => {
-            Papa.parse(file, {
-                header: true,
-                skipEmptyLines: true,
-                delimitersToGuess: [',', ';', '\t', '|'],
-                transformHeader: (h) => h.replace(/^\uFEFF/, '').trim(),
-                complete: (res) => {
-                    const headers = res.meta && res.meta.fields ? res.meta.fields : [];
-                    const validRows = (res.data || []).filter((row) => Object.values(row).some((v) => String(v || '').trim() !== ''));
-                    const sorted = validRows.sort((a, b) => {
-                        const tA = new Date(a.TGL_TRAN || 0).getTime();
-                        const tB = new Date(b.TGL_TRAN || 0).getTime();
-                        if (isNaN(tA) || isNaN(tB)) return 0;
-                        return tA - tB;
-                    });
-                    resolve({ headers, data: sorted });
-                },
-                error: () => resolve({ headers: [], data: [] })
-            });
+        return new Promise(async (resolve) => {
+            try {
+                const rawText = await file.text();
+                const { csvText, norekHint } = stripPreambleHeader(rawText);
+                Papa.parse(csvText, {
+                    header: true,
+                    skipEmptyLines: true,
+                    delimitersToGuess: [',', ';', '\t', '|'],
+                    transformHeader: (h) => h.replace(/^\uFEFF/, '').trim(),
+                    complete: (res) => {
+                        const headers = res.meta && res.meta.fields ? res.meta.fields : [];
+                        const adapter = detectBankAdapter(headers);
+                        const validRows = (res.data || [])
+                            .filter((row) => Object.values(row).some((v) => String(v || '').trim() !== ''))
+                            .map((row) => adapter.normalize(row, norekHint))
+                            .filter((row) => row.TGL_TRAN || row.MUTASI_KREDIT > 0 || row.MUTASI_DEBET > 0);
+                        const sorted = validRows.sort((a, b) => parseSortTime(a.TGL_TRAN) - parseSortTime(b.TGL_TRAN));
+                        resolve({ headers, data: sorted, bankId: adapter.id, bankName: adapter.name });
+                    },
+                    error: () => resolve({ headers: [], data: [], bankId: 'generic', bankName: 'CSV Umum' })
+                });
+            } catch (err) {
+                resolve({ headers: [], data: [], bankId: 'generic', bankName: 'CSV Umum' });
+            }
         });
     }
 
