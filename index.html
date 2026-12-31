@@ -144,17 +144,21 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
   <div class="offcanvas-header"><h5 class="offcanvas-title fs-6 fw-bold" id="sheetTitle">Filter dan tampilan</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button></div>
   <div class="offcanvas-body pt-0">
     <div class="row g-2 small">
-      <label class="col-6">Kategori<select id="categorySelect" class="form-select " onchange="applyFilters()">
-                    <option value="all">Semua Kategori</option>
-                    <option value="Transfer">Transfer</option>
-                    <option value="BRIVA / Belanja">BRIVA / Belanja</option>
-                    <option value="Pulsa / Data">Pulsa / Data</option>
-                    <option value="E-Wallet">E-Wallet</option>
-                    <option value="Biaya & Pajak">Biaya & Pajak</option>
-                    <option value="Bunga">Bunga Bank</option>
-                    <option value="Lainnya">Lainnya</option>
-                </select></label>
-      <label class="col-6">Urutkan<select id="sortSelect" class="form-select" onchange="applyFilters()"><option value="asc">Terlama</option><option value="desc">Terbaru</option><option value="max">Terbesar</option></select></label>
+      <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-1"><span>Kategori yang ditampilkan</span>
+          <span><button type="button" class="btn btn-link btn-sm p-0" onclick="pilihKategori(true)">Pilih semua</button>
+          <button type="button" class="btn btn-link btn-sm p-0 ms-3" onclick="pilihKategori(false)">Kosongkan</button></span></div>
+        <div class="d-flex flex-wrap gap-2">
+<input type="checkbox" class="btn-check cat-check" id="cat0" value="Transfer" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat0">Transfer</label>
+<input type="checkbox" class="btn-check cat-check" id="cat1" value="BRIVA / Belanja" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat1">BRIVA / Belanja</label>
+<input type="checkbox" class="btn-check cat-check" id="cat2" value="Pulsa / Data" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat2">Pulsa / Data</label>
+<input type="checkbox" class="btn-check cat-check" id="cat3" value="E-Wallet" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat3">E-Wallet</label>
+<input type="checkbox" class="btn-check cat-check" id="cat4" value="Biaya & Pajak" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat4">Biaya & Pajak</label>
+<input type="checkbox" class="btn-check cat-check" id="cat5" value="Bunga" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat5">Bunga Bank</label>
+<input type="checkbox" class="btn-check cat-check" id="cat6" value="Lainnya" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat6">Lainnya</label>
+        </div>
+      </div>
+      <label class="col-12">Urutkan<select id="sortSelect" class="form-select" onchange="applyFilters()"><option value="asc">Terlama</option><option value="desc">Terbaru</option><option value="max">Terbesar</option></select></label>
       <label class="col-6">Dari tanggal<input type="date" id="dateFrom" class="form-control" onchange="applyFilters()"></label>
       <label class="col-6">Sampai tanggal<input type="date" id="dateTo" class="form-control" onchange="applyFilters()"></label>
       <label class="col-12">Nominal minimal (Rp)<input type="number" inputmode="numeric" id="minAmount" class="form-control" min="0" oninput="cariTertunda()"></label>
@@ -633,7 +637,7 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
     function getUiOptions() {
         return {
             search: (document.getElementById('searchInput').value || '').trim().toLowerCase(),
-            category: document.getElementById('categorySelect').value || 'all',
+            excluded: [...document.querySelectorAll('.cat-check:not(:checked)')].map((c) => c.value),
             dateFrom: document.getElementById('dateFrom').value || '',
             dateTo: document.getElementById('dateTo').value || '',
             minAmount: parseFloat(document.getElementById('minAmount').value) || 0,
@@ -666,9 +670,14 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
         applyFilters();
     }
 
+    function pilihKategori(aktif) {
+        document.querySelectorAll('.cat-check').forEach((c) => c.checked = aktif);
+        applyFilters();
+    }
+
     function resetFilter() {
         document.getElementById('searchInput').value = '';
-        document.getElementById('categorySelect').value = 'all';
+        document.querySelectorAll('.cat-check').forEach((c) => c.checked = true);
         document.getElementById('dateFrom').value = '';
         document.getElementById('dateTo').value = '';
         document.getElementById('minAmount').value = '';
@@ -778,7 +787,7 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
             if (currentTypeFilter === 'out' && nOut <= 0) return false;
             if (currentTypeFilter === 'admin' && cat !== 'Biaya & Pajak') return false;
 
-            if (opts.category !== 'all' && cat !== opts.category) return false;
+            if (opts.excluded.includes(cat)) return false;
             if (opts.dateFrom && rowDate && rowDate < opts.dateFrom) return false;
             if (opts.dateTo && rowDate && rowDate > opts.dateTo) return false;
             if (opts.minAmount > 0 && amt < opts.minAmount) return false;
@@ -832,9 +841,9 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
 
         // Update indikator filter & tombol reset/restore
         const infoEl = document.getElementById('filteredCountInfo');
-        const hasFilter = opts.search !== '' || currentTypeFilter !== 'all' || opts.category !== 'all' || opts.dateFrom !== '' || opts.dateTo !== '' || opts.minAmount > 0 || opts.hideSmallFees || opts.sort !== 'asc';
+        const hasFilter = opts.search !== '' || currentTypeFilter !== 'all' || opts.excluded.length > 0 || opts.dateFrom !== '' || opts.dateTo !== '' || opts.minAmount > 0 || opts.hideSmallFees || opts.sort !== 'asc';
         infoEl.textContent = totalAll > 0 ? `Menampilkan ${totalShown} dari ${totalAll} baris` : '';
-        const jumlah = [opts.category !== 'all', opts.sort !== 'asc', opts.dateFrom || opts.dateTo, opts.minAmount > 0, opts.hideSmallFees].filter(Boolean).length;
+        const jumlah = [opts.excluded.length > 0, opts.sort !== 'asc', opts.dateFrom || opts.dateTo, opts.minAmount > 0, opts.hideSmallFees].filter(Boolean).length;
         const badge = document.getElementById('filterBadge');
         badge.textContent = jumlah;
         badge.classList.toggle('d-none', !jumlah);
