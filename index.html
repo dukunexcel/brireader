@@ -8,499 +8,54 @@
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#00529C">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" crossorigin="anonymous" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous"></script>
 
     <style>
-        :root {
-            --bri-blue: #00529C;
-            --bri-dark: #003B73;
-            --bri-orange: #F37021;
-            --bg-app: #F3F6FA;
-            --card-bg: #FFFFFF;
-            --border-soft: #E5EAF1;
-            --text-main: #182230;
-            --text-muted: #667085;
-            --in-color: #15803D;
-            --in-bg: #ECFDF3;
-            --out-color: #DC2626;
-            --out-bg: #FEF2F2;
-        }
-
-        * { box-sizing: border-box; }
-        html, body { max-width: 100%; overflow-x: hidden; }
-        body {
-            background-color: var(--bg-app);
-            color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            margin: 0;
-            padding-bottom: 40px;
-        }
-
-        .num {
-            font-variant-numeric: tabular-nums;
-            font-feature-settings: "tnum";
-        }
-
-        /* Top Bar Ringkas */
-        .app-topbar {
-            position: sticky;
-            top: 0;
-            z-index: 1020;
-            background: linear-gradient(135deg, var(--bri-blue), var(--bri-dark));
-            color: #fff;
-            padding: 12px 16px;
-            box-shadow: 0 2px 10px rgba(0, 59, 115, 0.22);
-        }
-        .brand-title {
-            font-size: 1.05rem;
-            font-weight: 800;
-            letter-spacing: 0.2px;
-            margin: 0;
-            line-height: 1.15;
-        }
-        .brand-sub {
-            font-size: 0.72rem;
-            opacity: 0.85;
-            margin: 0;
-        }
-        .topbar-btn {
-            background: rgba(255,255,255,0.16);
-            border: 1px solid rgba(255,255,255,0.28);
-            color: #fff;
-            font-size: 0.82rem;
-            font-weight: 600;
-            padding: 7px 11px;
-            border-radius: 10px;
-            white-space: nowrap;
-            transition: background 0.15s ease;
-        }
-        .topbar-btn:hover:not(:disabled),
-        .topbar-btn:active:not(:disabled) {
-            background: rgba(255,255,255,0.28);
-            color: #fff;
-        }
-        .topbar-btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-        .topbar-btn-accent {
-            background: var(--bri-orange);
-            border-color: var(--bri-orange);
-        }
-        .topbar-btn-accent:hover:not(:disabled) {
-            background: #dc5f14;
-            border-color: #dc5f14;
-        }
-        .topbar-inner {
-            max-width: 1280px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        .topbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-        @media (max-width: 767.98px) {
-            .app-topbar {
-                padding: 9px 10px;
-            }
-            .topbar-inner {
-                flex-direction: row;
-                align-items: center;
-                gap: 8px;
-            }
-            .topbar-btn {
-                padding: 6px 9px;
-                font-size: 0.85rem;
-                line-height: 1.2;
-            }
-            .topbar-btn.dropdown-toggle::after {
-                margin-left: 3px;
-                vertical-align: 0.12em;
-            }
-        }
-
-        .app-shell {
-            max-width: 1280px;
-            margin: 0 auto;
-            padding: 14px 12px;
-        }
-
-        .panel-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-soft);
-            border-radius: 14px;
-            box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
-            padding: 14px;
-            margin-bottom: 14px;
-        }
-
-        /* Empty State */
-        .empty-state {
-            text-align: center;
-            padding: 36px 20px;
-        }
-        .empty-icon {
-            width: 60px;
-            height: 60px;
-            border-radius: 16px;
-            background: #E8F1FA;
-            color: var(--bri-blue);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.75rem;
-            margin-bottom: 14px;
-        }
-
-        /* KPI Summary Grid */
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-            margin-bottom: 14px;
-        }
-        @media (min-width: 768px) {
-            .kpi-grid {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-                gap: 12px;
-            }
-        }
-        .kpi-box {
-            background: #fff;
-            border: 1px solid var(--border-soft);
-            border-radius: 13px;
-            padding: 12px 13px;
-            box-shadow: 0 1px 4px rgba(16,24,40,0.03);
-        }
-        .kpi-label {
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-        .kpi-value {
-            font-size: 1.08rem;
-            font-weight: 800;
-            line-height: 1.2;
-            word-break: break-word;
-        }
-        .kpi-sub {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            margin-top: 3px;
-        }
-        .kpi-in { border-left: 4px solid var(--in-color); }
-        .kpi-out { border-left: 4px solid var(--out-color); }
-        .kpi-start { border-left: 4px solid #64748B; }
-        .kpi-end { border-left: 4px solid var(--bri-blue); }
-
-        /* Filter Pills & Toolbar */
-        .chip-row {
-            display: flex;
-            gap: 6px;
-            overflow-x: auto;
-            padding-bottom: 2px;
-            scrollbar-width: none;
-        }
-        .chip-row::-webkit-scrollbar { display: none; }
-        .filter-chip {
-            border: 1px solid var(--border-soft);
-            background: #F8FAFC;
-            color: var(--text-main);
-            border-radius: 999px;
-            padding: 6px 12px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-        .filter-chip.active {
-            background: var(--bri-blue);
-            border-color: var(--bri-blue);
-            color: #fff;
-        }
-        .filter-chip.chip-in.active {
-            background: var(--in-color);
-            border-color: var(--in-color);
-        }
-        .filter-chip.chip-out.active {
-            background: var(--out-color);
-            border-color: var(--out-color);
-        }
-
-        /* Transaction Cards (Mobile-Friendly) */
-        .tx-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .tx-card {
-            background: #fff;
-            border: 1px solid var(--border-soft);
-            border-radius: 12px;
-            padding: 11px 12px;
-            display: flex;
-            gap: 10px;
-            align-items: flex-start;
-            justify-content: space-between;
-            transition: border-color 0.15s ease;
-        }
-        .tx-card:hover { border-color: #CBD5E1; }
-        .tx-card-in { border-left: 3.5px solid var(--in-color); }
-        .tx-card-out { border-left: 3.5px solid var(--out-color); }
-        .tx-meta {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            align-items: center;
-            margin-bottom: 3px;
-        }
-        .tx-desc {
-            font-size: 0.86rem;
-            font-weight: 500;
-            color: var(--text-main);
-            line-height: 1.35;
-            word-break: break-word;
-        }
-        .tx-amount {
-            font-size: 0.94rem;
-            font-weight: 800;
-            white-space: nowrap;
-            text-align: right;
-        }
-        .tx-bal {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            text-align: right;
-            white-space: nowrap;
-            margin-top: 2px;
-        }
-        .badge-soft-in {
-            background: var(--in-bg);
-            color: var(--in-color);
-            padding: 2px 7px;
-            border-radius: 6px;
-            font-size: 0.68rem;
-            font-weight: 700;
-        }
-        .badge-soft-out {
-            background: var(--out-bg);
-            color: var(--out-color);
-            padding: 2px 7px;
-            border-radius: 6px;
-            font-size: 0.68rem;
-            font-weight: 700;
-        }
-
-        /* Section Styles */
-        .recap-section {
-            background: #fff;
-            border: 1px solid var(--border-soft);
-            border-radius: 14px;
-            padding: 14px;
-            margin-bottom: 14px;
-            box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
-        }
-        .file-section {
-            background: #fff;
-            border: 1px solid var(--border-soft);
-            border-top: 3px solid var(--bri-blue);
-            border-radius: 14px;
-            padding: 14px;
-            margin-bottom: 16px;
-            box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
-        }
-        .file-title {
-            color: var(--bri-blue);
-            font-size: 0.98rem;
-            font-weight: 800;
-            margin: 0 0 12px 0;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        /* Accounting Table */
-        .acc-table {
-            width: 100%;
-            font-size: 0.82rem;
-            margin-bottom: 0;
-            border-collapse: collapse;
-        }
-        .acc-table thead th {
-            background-color: var(--bri-blue);
-            color: #fff;
-            font-weight: 700;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-            padding: 8px 9px;
-            text-align: center;
-            vertical-align: middle;
-            white-space: nowrap;
-        }
-        .acc-table.table-recap thead th {
-            background-color: #1E293B;
-        }
-        .acc-table tbody td {
-            padding: 7px 9px;
-            vertical-align: middle;
-            border-color: #E2E8F0;
-        }
-        .acc-column {
-            display: inline-block;
-            min-width: 92px;
-            text-align: right;
-            font-variant-numeric: tabular-nums;
-            font-weight: 600;
-        }
-        .text-debet { color: var(--in-color) !important; }
-        .text-kredit { color: var(--out-color) !important; }
-
-        .btn-del-row {
-            border: 1px solid #FECACA;
-            background: #FEF2F2;
-            color: #DC2626;
-            border-radius: 8px;
-            padding: 3px 8px;
-            font-size: 0.75rem;
-            line-height: 1.2;
-        }
-        .btn-del-row:hover { background: #FEE2E2; }
-
-        /* Hidden input trigger */
-        #csvFiles { display: none; }
-
-        /* Dropdown / Collapsible settings */
-        .settings-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
-        }
-        @media (min-width: 768px) {
-            .settings-grid {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-            }
-        }
-        .toggle-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.8rem;
-            padding: 6px 8px;
-            border-radius: 8px;
-            background: #F8FAFC;
-            border: 1px solid var(--border-soft);
-            cursor: pointer;
-            margin: 0;
-        }
-
-        /* Recap mini cards on mobile */
-        .recap-mobile-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .recap-mini-card {
-            border: 1px solid var(--border-soft);
-            border-radius: 11px;
-            padding: 11px 12px;
-            background: #F8FAFC;
-        }
-        .recap-mini-stats {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 6px 12px;
-            margin-top: 8px;
-            font-size: 0.78rem;
-        }
-
-        /* Full-width / Zero Double Bezel di Mobile */
-        @media (max-width: 767.98px) {
-            .app-shell {
-                padding: 8px 0 32px 0;
-            }
-            .panel-card,
-            .kpi-grid,
-            #statusInfo {
-                margin-left: 8px;
-                margin-right: 8px;
-            }
-            .panel-card {
-                padding: 10px 10px;
-                border-radius: 10px;
-            }
-            .recap-section,
-            .file-section {
-                border-left: none;
-                border-right: none;
-                border-radius: 0;
-                padding: 10px 0 0 0;
-                margin-bottom: 10px;
-                box-shadow: none;
-            }
-            .file-title {
-                padding: 0 10px 8px 10px;
-                margin-bottom: 0;
-                font-size: 0.92rem;
-            }
-            .tx-list {
-                padding: 0 8px 8px 8px;
-            }
-            .recap-mobile-grid {
-                padding: 0 8px 8px 8px;
-            }
-            .acc-table {
-                font-size: 0.74rem;
-            }
-            .acc-table thead th {
-                padding: 6px 5px;
-                font-size: 0.68rem;
-            }
-            .acc-table tbody td {
-                padding: 5px 5px;
-            }
-            .acc-column {
-                min-width: 0;
-            }
-            .filter-chip {
-                padding: 5px 10px;
-                font-size: 0.76rem;
-            }
-            .btn-group-sm .btn,
-            .btn-sm {
-                white-space: nowrap;
-            }
-        }
-
-        /* Print / PDF F4 */
-        @media print {
-            .no-print { display: none !important; }
-            body { background: #fff !important; padding: 0 !important; }
-            .app-shell { max-width: 100% !important; padding: 0 !important; }
-            .file-section, .recap-section, .kpi-box {
-                box-shadow: none !important;
-                border: 1px solid #cbd5e1 !important;
-                page-break-inside: avoid;
-            }
-        }
-    </style>
+:root{--blue:#00529C;--dark:#003B73;--orange:#F37021;--bg:#F3F6FA;--line:#E5EAF1;--muted:#667085;--in:#15803D;--out:#C81E1E}
+body{background:var(--bg);color:#182230;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.num,.acc-column{font-variant-numeric:tabular-nums}.min-w-0{min-width:0}
+.app-topbar{position:sticky;top:0;z-index:1030;background:var(--dark);color:#fff;height:56px;padding:0 12px}
+.topbar-inner{max-width:960px;height:100%;margin:auto;display:flex;align-items:center;gap:10px}
+.brand-title{font-size:1rem;font-weight:700;margin:0}.brand-sub{font-size:.75rem;opacity:.8;margin:0}
+.topbar-btn{min-height:38px;min-width:38px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:600;font-size:.85rem;padding:0 12px}
+.topbar-btn-accent{background:var(--orange)}
+.app-shell{max-width:960px;margin:auto;padding:12px}
+.panel-card,.recap-section,.file-section,.summary{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.empty-state{text-align:center;padding:40px 20px}.empty-icon{font-size:2.5rem;margin-bottom:8px}
+#controlPanel{position:sticky;top:56px;z-index:1010;background:var(--bg);padding:8px 0}
+#searchInput,.btn-filter{min-height:42px;border-radius:12px}
+.btn-filter{background:#fff;border:1px solid var(--line);font-weight:600;white-space:nowrap}
+.segmented{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#E6ECF4;border-radius:12px;padding:4px;margin-top:8px}
+.filter-chip{border:0;background:none;border-radius:9px;min-height:34px;font-size:.82rem;font-weight:600;color:var(--muted)}
+.filter-chip.active{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.sheet{height:auto!important;max-height:85vh;border-radius:18px 18px 0 0;max-width:640px;margin:auto}
+.sheet .form-switch{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.sheet .form-switch input{order:2;margin:0}
+.summary{background:var(--blue);border:0;color:#fff;padding:16px}
+.summary small{opacity:.8}.summary .big{font-size:1.75rem;font-weight:700;line-height:1.25}
+.summary-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);color:#182230;border-radius:10px;overflow:hidden;margin-top:12px}
+.summary-row>div{background:#fff;padding:8px;font-size:clamp(.7rem,3.2vw,.92rem);font-weight:700}
+.summary-row small{display:block;font-weight:500;color:var(--muted)}
+.file-title{font-size:.95rem;font-weight:700;margin:0 0 8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summary.file-title{margin-bottom:10px}
+.tx-day{font-size:.75rem;font-weight:700;color:var(--muted);padding:12px 0 2px}
+.tx-card{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.tx-card:last-child{border:0}
+.tx-desc{font-size:.86rem;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.tx-desc.open,.pdf-mode .tx-desc{display:block}
+.tx-meta,.tx-bal{font-size:.72rem;color:var(--muted)}.tx-meta{margin-top:2px}
+.tx-side{text-align:right;white-space:nowrap}.tx-amount{font-size:.9rem;font-weight:700}
+.text-debet{color:var(--in)!important}.text-kredit{color:var(--out)!important}
+.recap-mobile-grid{display:grid;gap:8px}.recap-mini-card{border:1px solid var(--line);border-radius:10px;padding:10px}
+.recap-mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:6px;font-size:.78rem}
+.acc-table{font-size:.78rem;margin:0}.acc-table thead th{background:var(--dark);color:#fff;text-align:center;white-space:nowrap}
+.acc-column{font-weight:600;white-space:nowrap}
+.btn-del-row{border:0;background:#FEF2F2;color:var(--out);border-radius:8px;padding:4px 10px;font-size:.75rem}
+#csvFiles{display:none}
+@media print{.no-print{display:none!important}body{background:#fff}}
+</style>
 </head>
 <body>
 
@@ -515,42 +70,14 @@
             </div>
         </div>
         <input type="file" id="csvFiles" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" multiple>
-        <!-- Desktop: 4 tombol langsung -->
-        <div class="topbar-actions d-none d-md-flex">
-            <button type="button" class="topbar-btn" id="btnVault" onclick="bukaArsip()" title="Arsip CSV Tersimpan">
-                Arsip (<span id="vaultBadgeCount">0</span>)
-            </button>
-            <button type="button" class="topbar-btn topbar-btn-accent" onclick="document.getElementById('csvFiles').click()">
-                + CSV
-            </button>
-            <button type="button" class="topbar-btn" id="btnExcel" onclick="eksporKeExcel()" disabled>
-                Excel
-            </button>
-            <button type="button" class="topbar-btn" id="btnPdf" onclick="eksporKePdf()" disabled>
-                PDF
-            </button>
-        </div>
-        <!-- Mobile: hemat ruang jadi 1 baris dengan 2 tombol ikon (Impor & Ekspor) -->
-        <div class="d-flex d-md-none align-items-center gap-1 flex-shrink-0">
-            <div class="dropdown">
-                <button type="button" class="topbar-btn topbar-btn-accent dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Impor / Arsip">
-                    <span aria-hidden="true">↓</span>
-                    <span class="badge rounded-pill bg-dark bg-opacity-25 ms-1" id="vaultBadgeCountMobile" style="font-size:0.65rem;">0</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><button class="dropdown-item small" type="button" onclick="document.getElementById('csvFiles').click()">+ Pilih File CSV</button></li>
-                    <li><button class="dropdown-item small" type="button" onclick="bukaArsip()">Arsip Tersimpan (<span id="vaultMenuCount">0</span>)</button></li>
-                </ul>
-            </div>
-            <div class="dropdown">
-                <button type="button" class="topbar-btn dropdown-toggle" id="btnExportMobile" data-bs-toggle="dropdown" aria-expanded="false" title="Ekspor Laporan" disabled>
-                    <span aria-hidden="true">↑</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><button class="dropdown-item small" type="button" onclick="eksporKeExcel()">Unduh Excel (.xlsx)</button></li>
-                    <li><button class="dropdown-item small" type="button" onclick="eksporKePdf()">Simpan PDF (F4)</button></li>
-                </ul>
-            </div>
+        <button type="button" class="topbar-btn topbar-btn-accent ms-auto" onclick="document.getElementById('csvFiles').click()">+ CSV</button>
+        <div class="dropdown">
+            <button type="button" class="topbar-btn" data-bs-toggle="dropdown" aria-label="Menu">⋮</button>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+                <li><button class="dropdown-item py-2" type="button" onclick="bukaArsip()">Arsip tersimpan (<span id="vaultBadgeCount">0</span>)</button></li>
+                <li><button class="dropdown-item py-2" type="button" id="btnExcel" onclick="eksporKeExcel()" disabled>Unduh Excel</button></li>
+                <li><button class="dropdown-item py-2" type="button" id="btnPdf" onclick="eksporKePdf()" disabled>Simpan PDF (F4)</button></li>
+            </ul>
         </div>
     </div>
 </header>
@@ -582,129 +109,29 @@
             <button type="button" class="btn btn-outline-primary fw-semibold px-3 d-none" id="btnEmptyVault" onclick="bukaArsip()">
                 Buka Arsip (<span id="emptyVaultCount">0</span>)
             </button>
-            <button type="button" class="btn btn-outline-secondary fw-semibold" onclick="mulaiProses()" id="btnProsesManual" style="display:none;">
-                Proses Ulang
-            </button>
         </div>
         <p class="text-muted small mt-3 mb-0">
             Mapping otomatis: Bank Kredit = <strong>Masuk (Debet)</strong> · Bank Debet = <strong>Keluar (Kredit)</strong>
         </p>
     </section>
 
-    <!-- Panel Kontrol & Filter (muncul setelah data masuk) -->
-    <section id="controlPanel" class="panel-card no-print d-none">
-        <div class="row g-2 align-items-center mb-2">
-            <div class="col-12 col-md-4">
-                <input type="search" id="searchInput" class="form-control form-control-sm" placeholder="🔍 Cari keterangan, bank, nominal..." oninput="applyFilters()">
-            </div>
-            <div class="col-6 col-md-3">
-                <select id="categorySelect" class="form-select form-select-sm" onchange="applyFilters()">
-                    <option value="all">Semua Kategori</option>
-                    <option value="Transfer">Transfer</option>
-                    <option value="BRIVA / Belanja">BRIVA / Belanja</option>
-                    <option value="Pulsa / Data">Pulsa / Data</option>
-                    <option value="E-Wallet">E-Wallet</option>
-                    <option value="Biaya & Pajak">Biaya & Pajak</option>
-                    <option value="Bunga">Bunga Bank</option>
-                    <option value="Lainnya">Lainnya</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-2">
-                <select id="sortSelect" class="form-select form-select-sm" onchange="applyFilters()">
-                    <option value="asc">Terlama</option>
-                    <option value="desc">Terbaru</option>
-                    <option value="max">Terbesar</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-3 d-flex gap-1 justify-content-end">
-                <div class="btn-group btn-group-sm" role="group" aria-label="Mode tampilan">
-                    <button type="button" class="btn btn-outline-primary active" id="viewCardBtn" onclick="setViewMode('card')">Kartu</button>
-                    <button type="button" class="btn btn-outline-primary" id="viewTableBtn" onclick="setViewMode('table')">Tabel</button>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#columnSettings" aria-expanded="false">
-                    ⚙ Atur
-                </button>
-            </div>
-        </div>
-
-        <!-- Chip Filter Cepat -->
-        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-            <div class="chip-row" id="filterChips">
-                <button type="button" class="filter-chip active" data-filter="all" onclick="setTypeFilter('all')">Semua</button>
-                <button type="button" class="filter-chip chip-in" data-filter="in" onclick="setTypeFilter('in')">Masuk (+)</button>
-                <button type="button" class="filter-chip chip-out" data-filter="out" onclick="setTypeFilter('out')">Keluar (-)</button>
-                <button type="button" class="filter-chip" data-filter="admin" onclick="setTypeFilter('admin')">Biaya</button>
-            </div>
-            <div class="d-flex align-items-center gap-2 small">
-                <span class="text-muted" id="filteredCountInfo"></span>
-                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none d-none" id="btnRestoreDeleted" onclick="pulihkanSemuaBaris()">
-                    ↺ Pulihkan (<span id="deletedCount">0</span>)
-                </button>
-                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-danger d-none" id="btnResetFilter" onclick="resetFilter()">
-                    Reset
-                </button>
-            </div>
-        </div>
-
-        <!-- Pengaturan Kolom & Opsi Lanjutan (Collapsed by default) -->
-        <div class="collapse mt-3 pt-2 border-top" id="columnSettings">
-            <div class="settings-grid mb-2">
-                <label class="toggle-item">
-                    <input type="checkbox" class="form-check-input m-0" id="colShowNo" onchange="applyFilters()">
-                    <span>Kolom No. Urut</span>
-                </label>
-                <label class="toggle-item">
-                    <input type="checkbox" class="form-check-input m-0" id="colShowSaldoAwal" onchange="applyFilters()">
-                    <span>Saldo Awal Baris</span>
-                </label>
-                <label class="toggle-item">
-                    <input type="checkbox" class="form-check-input m-0" id="colShowTime" checked onchange="applyFilters()">
-                    <span>Jam Transaksi</span>
-                </label>
-                <label class="toggle-item">
-                    <input type="checkbox" class="form-check-input m-0" id="colShowDelete" onchange="applyFilters()">
-                    <span>Tombol Hapus Baris</span>
-                </label>
-            </div>
-            <div class="row g-2 mb-2 align-items-end">
-                <div class="col-6 col-md-3">
-                    <label class="form-label small text-muted mb-1" for="dateFrom">Dari Tanggal</label>
-                    <input type="date" id="dateFrom" class="form-control form-control-sm" onchange="applyFilters()">
-                </div>
-                <div class="col-6 col-md-3">
-                    <label class="form-label small text-muted mb-1" for="dateTo">Sampai Tanggal</label>
-                    <input type="date" id="dateTo" class="form-control form-control-sm" onchange="applyFilters()">
-                </div>
-                <div class="col-6 col-md-3">
-                    <label class="form-label small text-muted mb-1" for="minAmount">Nominal Min (Rp)</label>
-                    <input type="number" id="minAmount" class="form-control form-control-sm" min="0" step="1000" placeholder="0" oninput="applyFilters()">
-                </div>
-                <div class="col-6 col-md-3">
-                    <label class="toggle-item w-100">
-                        <input type="checkbox" class="form-check-input m-0" id="hideSmallFees" onchange="applyFilters()">
-                        <span>Sembunyi ≤ Rp 5.000</span>
-                    </label>
-                </div>
-            </div>
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 small text-muted">
-                <div class="d-flex flex-wrap gap-3">
-                    <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
-                        <input type="checkbox" class="form-check-input m-0" id="colShowCategory" checked onchange="applyFilters()">
-                        <span>Lencana Kategori</span>
-                    </label>
-                    <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
-                        <input type="checkbox" class="form-check-input m-0" id="colShowDesk" onchange="applyFilters()">
-                        <span>Detail Teller</span>
-                    </label>
-                    <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
-                        <input type="checkbox" class="form-check-input m-0" id="exportFilteredOnly">
-                        <span>Ekspor hasil filter saja</span>
-                    </label>
-                </div>
-                <span>Mapping: Bank Kredit = Masuk · Bank Debet = Keluar</span>
-            </div>
-        </div>
-    </section>
+<section id="controlPanel" class="no-print d-none">
+  <div class="d-flex gap-2">
+    <input type="search" id="searchInput" class="form-control" placeholder="Cari transaksi" oninput="cariTertunda()">
+    <button type="button" class="btn btn-filter" data-bs-toggle="offcanvas" data-bs-target="#filterSheet">Filter <span class="badge bg-primary d-none" id="filterBadge"></span></button>
+  </div>
+  <div class="segmented" id="filterChips">
+    <button type="button" class="filter-chip active" data-filter="all" onclick="setTypeFilter('all')">Semua</button>
+    <button type="button" class="filter-chip" data-filter="in" onclick="setTypeFilter('in')">Masuk</button>
+    <button type="button" class="filter-chip" data-filter="out" onclick="setTypeFilter('out')">Keluar</button>
+    <button type="button" class="filter-chip" data-filter="admin" onclick="setTypeFilter('admin')">Biaya</button>
+  </div>
+  <div class="d-flex justify-content-between small text-muted mt-1">
+    <span id="filteredCountInfo"></span>
+    <span><button type="button" class="btn btn-link btn-sm p-0 d-none" id="btnRestoreDeleted" onclick="pulihkanSemuaBaris()">Pulihkan (<span id="deletedCount">0</span>)</button>
+    <button type="button" class="btn btn-link btn-sm p-0 ms-2 d-none" id="btnResetFilter" onclick="resetFilter()">Reset</button></span>
+  </div>
+</section>
 
     <!-- Area Cetak / PDF & Hasil -->
     <div id="printArea">
@@ -713,6 +140,40 @@
         <div id="detailOutput"></div>
     </div>
 
+<div class="offcanvas offcanvas-bottom sheet no-print" tabindex="-1" id="filterSheet" aria-labelledby="sheetTitle">
+  <div class="offcanvas-header"><h5 class="offcanvas-title fs-6 fw-bold" id="sheetTitle">Filter dan tampilan</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button></div>
+  <div class="offcanvas-body pt-0">
+    <div class="row g-2 small">
+      <label class="col-6">Kategori<select id="categorySelect" class="form-select " onchange="applyFilters()">
+                    <option value="all">Semua Kategori</option>
+                    <option value="Transfer">Transfer</option>
+                    <option value="BRIVA / Belanja">BRIVA / Belanja</option>
+                    <option value="Pulsa / Data">Pulsa / Data</option>
+                    <option value="E-Wallet">E-Wallet</option>
+                    <option value="Biaya & Pajak">Biaya & Pajak</option>
+                    <option value="Bunga">Bunga Bank</option>
+                    <option value="Lainnya">Lainnya</option>
+                </select></label>
+      <label class="col-6">Urutkan<select id="sortSelect" class="form-select" onchange="applyFilters()"><option value="asc">Terlama</option><option value="desc">Terbaru</option><option value="max">Terbesar</option></select></label>
+      <label class="col-6">Dari tanggal<input type="date" id="dateFrom" class="form-control" onchange="applyFilters()"></label>
+      <label class="col-6">Sampai tanggal<input type="date" id="dateTo" class="form-control" onchange="applyFilters()"></label>
+      <label class="col-12">Nominal minimal (Rp)<input type="number" inputmode="numeric" id="minAmount" class="form-control" min="0" oninput="cariTertunda()"></label>
+    </div>
+    <label class="form-check form-switch ps-0"><span>Sembunyikan nominal ≤ Rp 5.000</span><input type="checkbox" class="form-check-input" id="hideSmallFees"  onchange="applyFilters()"></label>
+
+    <div class="btn-group w-100 mt-3"><button type="button" class="btn btn-outline-primary active" id="viewCardBtn" onclick="setViewMode('card')">Kartu</button><button type="button" class="btn btn-outline-primary" id="viewTableBtn" onclick="setViewMode('table')">Tabel</button></div>
+    <label class="form-check form-switch ps-0"><span>Jam transaksi</span><input type="checkbox" class="form-check-input" id="colShowTime" checked onchange="applyFilters()"></label>
+<label class="form-check form-switch ps-0"><span>Kategori</span><input type="checkbox" class="form-check-input" id="colShowCategory" checked onchange="applyFilters()"></label>
+<label class="form-check form-switch ps-0"><span>Nomor urut</span><input type="checkbox" class="form-check-input" id="colShowNo"  onchange="applyFilters()"></label>
+<label class="form-check form-switch ps-0"><span>Saldo awal per baris</span><input type="checkbox" class="form-check-input" id="colShowSaldoAwal"  onchange="applyFilters()"></label>
+<label class="form-check form-switch ps-0"><span>Detail teller</span><input type="checkbox" class="form-check-input" id="colShowDesk"  onchange="applyFilters()"></label>
+<label class="form-check form-switch ps-0"><span>Tombol hapus baris</span><input type="checkbox" class="form-check-input" id="colShowDelete"  onchange="applyFilters()"></label>
+<label class="form-check form-switch ps-0"><span>Ekspor hasil filter saja</span><input type="checkbox" class="form-check-input" id="exportFilteredOnly"  onchange="applyFilters()"></label>
+
+    <p class="small text-muted mt-2">Bank Kredit = Masuk, Bank Debet = Keluar</p>
+    <button type="button" class="btn btn-primary w-100" data-bs-dismiss="offcanvas">Selesai</button>
+  </div>
+</div>
 <!-- Modal Arsip Lokal (IndexedDB) -->
 <div class="modal fade no-print" id="vaultModal" tabindex="-1" aria-labelledby="vaultModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable">
@@ -737,7 +198,7 @@
 </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script>
     const SHARE_DB_NAME = 'brimo-share-db';
     const SHARE_STORE_NAME = 'files';
@@ -990,6 +451,7 @@
         if (files.length > 0) {
             eksekusiData(files);
         }
+        e.target.value = '';
     });
 
     // Handler untuk "Bagikan ke BRImo Reader" (Android Web Share Target)
@@ -1135,7 +597,13 @@
         return info;
     }
 
+    const cacheKategori = new WeakMap();
     function detectCategory(row) {
+        if (!cacheKategori.has(row)) cacheKategori.set(row, hitungKategori(row));
+        return cacheKategori.get(row);
+    }
+
+    function hitungKategori(row) {
         const text = `${row.REMARK_CUSTOM || ''} ${row.DESK_TRAN || ''}`.toUpperCase();
         if (/\b(ADMIN FEE|MONTHLY FEE|BIAYA|PAJAK|TAX)\b|\bADMIN\b/.test(text) && !/TRANSFER\s+BI-?FAST/.test(text)) {
             return 'Biaya & Pajak';
@@ -1209,15 +677,14 @@
         setTypeFilter('all');
     }
 
-    function applyFilters() {
-        updateView();
+    let timerCari;
+    function cariTertunda() {
+        clearTimeout(timerCari);
+        timerCari = setTimeout(updateView, 250);
     }
 
-    function mulaiProses() {
-        const fileInput = document.getElementById('csvFiles');
-        const files = Array.from(fileInput.files);
-        if (files.length === 0) return alert("Pilih file CSV!");
-        eksekusiData(files);
+    function applyFilters() {
+        updateView();
     }
 
     async function eksekusiData(files, offerSave = true) {
@@ -1367,6 +834,10 @@
         const infoEl = document.getElementById('filteredCountInfo');
         const hasFilter = opts.search !== '' || currentTypeFilter !== 'all' || opts.category !== 'all' || opts.dateFrom !== '' || opts.dateTo !== '' || opts.minAmount > 0 || opts.hideSmallFees || opts.sort !== 'asc';
         infoEl.textContent = totalAll > 0 ? `Menampilkan ${totalShown} dari ${totalAll} baris` : '';
+        const jumlah = [opts.category !== 'all', opts.sort !== 'asc', opts.dateFrom || opts.dateTo, opts.minAmount > 0, opts.hideSmallFees].filter(Boolean).length;
+        const badge = document.getElementById('filterBadge');
+        badge.textContent = jumlah;
+        badge.classList.toggle('d-none', !jumlah);
         document.getElementById('btnResetFilter').classList.toggle('d-none', !hasFilter);
 
         const restoreBtn = document.getElementById('btnRestoreDeleted');
@@ -1441,34 +912,20 @@
 
     function renderKpiSummary() {
         if (recapDataArray.length === 0) return;
-        const first = recapDataArray[0];
-        const last = recapDataArray[recapDataArray.length - 1];
-        const totalIn = recapDataArray.reduce((a, b) => a + b.debet, 0);
-        const totalOut = recapDataArray.reduce((a, b) => a + b.kredit, 0);
-        const net = totalIn - totalOut;
-        const netText = `${net >= 0 ? '+' : '-'}${formatRupiah(Math.abs(net))}`;
-
+        const first = recapDataArray[0], last = recapDataArray[recapDataArray.length - 1];
+        const masuk = recapDataArray.reduce((a, b) => a + b.debet, 0);
+        const keluar = recapDataArray.reduce((a, b) => a + b.kredit, 0);
+        const net = masuk - keluar;
+        const periode = first === last ? first.periode : `${first.periode} – ${last.periode}`;
         document.getElementById('kpiOutput').innerHTML = `
-            <div class="kpi-grid">
-                <div class="kpi-box kpi-start">
-                    <div class="kpi-label">Saldo Awal</div>
-                    <div class="kpi-value num">${formatRupiah(first.saldoAwal)}</div>
-                    <div class="kpi-sub">${escapeHtml(first.periode)}</div>
-                </div>
-                <div class="kpi-box kpi-in">
-                    <div class="kpi-label">Total Masuk (+)</div>
-                    <div class="kpi-value num text-debet">${formatRupiah(totalIn)}</div>
-                    <div class="kpi-sub">Bank Kredit</div>
-                </div>
-                <div class="kpi-box kpi-out">
-                    <div class="kpi-label">Total Keluar (-)</div>
-                    <div class="kpi-value num text-kredit">${formatRupiah(totalOut)}</div>
-                    <div class="kpi-sub">Bank Debet</div>
-                </div>
-                <div class="kpi-box kpi-end">
-                    <div class="kpi-label">Saldo Akhir</div>
-                    <div class="kpi-value num" style="color:var(--bri-blue);">${formatRupiah(last.saldoAkhir)}</div>
-                    <div class="kpi-sub num">Selisih: <strong class="${net >= 0 ? 'text-debet' : 'text-kredit'}">${netText}</strong></div>
+            <div class="summary num">
+                <small>Saldo akhir, ${escapeHtml(periode)}</small>
+                <div class="big">${formatRupiah(last.saldoAkhir)}</div>
+                <small>Selisih ${net >= 0 ? '+' : '-'}${formatRupiah(Math.abs(net))}</small>
+                <div class="summary-row">
+                    <div><small>Saldo awal</small>${formatRupiah(first.saldoAwal)}</div>
+                    <div class="text-debet"><small>Masuk</small>${formatRupiah(masuk)}</div>
+                    <div class="text-kredit"><small>Keluar</small>${formatRupiah(keluar)}</div>
                 </div>
             </div>`;
     }
@@ -1500,10 +957,10 @@
                     </div>`;
             });
             container.innerHTML = `
-                <div class="recap-section">
-                    <h3 class="file-title">Rekapitulasi Per Periode</h3>
+                <details class="recap-section" ${currentViewMode === "table" ? "open" : ""}>
+                    <summary class="file-title">Rekapitulasi Per Periode</summary>
                     <div class="recap-mobile-grid">${cards}</div>
-                </div>`;
+                </details>`;
             return;
         }
 
@@ -1522,8 +979,8 @@
         });
 
         container.innerHTML = `
-            <div class="recap-section">
-                <h3 class="file-title">Rekapitulasi Mutasi</h3>
+            <details class="recap-section" ${currentViewMode === "table" ? "open" : ""}>
+                <summary class="file-title">Rekapitulasi Mutasi</summary>
                 <div class="table-responsive">
                     <table class="table table-bordered table-recap acc-table">
                         <thead>
@@ -1540,7 +997,7 @@
                         <tbody>${rowsHtml}</tbody>
                     </table>
                 </div>
-            </div>`;
+            </details>`;
     }
 
     function renderTable(label, visibleItems, fileIndex, opts) {
@@ -1586,43 +1043,39 @@
             </div>`;
 
         if (currentViewMode === 'card') {
-            let cardsHtml = "";
+            let cardsHtml = '', hari = '';
+            const perHari = opts.sort !== 'max';
             visibleItems.forEach(({ row, origIndex }, idx) => {
-                const nSaldoAwal = parseNominal(row.SALDO_AWAL_MUTASI);
-                const nDebet = parseNominal(row.MUTASI_KREDIT);
-                const nKredit = parseNominal(row.MUTASI_DEBET);
-                const nSaldoAkhir = parseNominal(row.SALDO_AKHIR_MUTASI);
-                const isIn = nDebet > 0 && nKredit === 0;
-                const amountClass = isIn ? 'text-debet' : 'text-kredit';
-                const amountText = isIn
-                    ? `+${formatRupiah(nDebet)}`
-                    : (nKredit > 0 ? `-${formatRupiah(nKredit)}` : 'Rp 0');
-                const badgeHtml = isIn
-                    ? `<span class="badge-soft-in">MASUK</span>`
-                    : `<span class="badge-soft-out">KELUAR</span>`;
-
+                const masuk = parseNominal(row.MUTASI_KREDIT), keluar = parseNominal(row.MUTASI_DEBET);
+                const isIn = masuk > 0 && keluar === 0;
+                const tgl = formatTanggalRingkas(row.TGL_TRAN, false);
+                if (perHari && tgl !== hari) {
+                    hari = tgl;
+                    cardsHtml += `<div class="tx-day">${escapeHtml(tgl)}</div>`;
+                }
+                const meta = [
+                    opts.showNo ? `#${idx + 1}` : '',
+                    perHari ? '' : tgl,
+                    opts.showTime ? (String(row.TGL_TRAN || '').match(/\d{2}:\d{2}/) || [''])[0] : '',
+                    opts.showCategory ? detectCategory(row) : ''
+                ].filter(Boolean).join(' · ');
                 cardsHtml += `
-                    <div class="tx-card ${isIn ? 'tx-card-in' : 'tx-card-out'}">
+                    <div class="tx-card">
                         <div class="min-w-0 flex-grow-1">
-                            <div class="tx-meta">
-                                ${opts.showNo ? `<span class="fw-bold">#${idx + 1}</span>` : ''}
-                                <span>${escapeHtml(formatTanggalRingkas(row.TGL_TRAN, opts.showTime))}</span>
-                                ${badgeHtml}
-                                ${opts.showCategory ? `<span class="badge bg-light text-secondary border" style="font-size:0.65rem;">${escapeHtml(detectCategory(row))}</span>` : ''}
-                            </div>
-                            <div class="tx-desc">${escapeHtml(row.REMARK_CUSTOM || '-')}</div>
-                            ${opts.showDesk && row.DESK_TRAN ? `<div class="text-muted mt-1" style="font-size:0.7rem; word-break:break-all;">${escapeHtml(row.DESK_TRAN)}</div>` : ''}
-                            ${opts.showSaldoAwal ? `<div class="small text-muted mt-1 num">Saldo awal: ${formatRupiah(nSaldoAwal)}</div>` : ''}
+                            <div class="tx-desc" onclick="this.classList.toggle('open')">${escapeHtml(row.REMARK_CUSTOM || '-')}</div>
+                            <div class="tx-meta">${escapeHtml(meta)}</div>
+                            ${opts.showDesk && row.DESK_TRAN ? `<div class="tx-meta text-break">${escapeHtml(row.DESK_TRAN)}</div>` : ''}
+                            ${opts.showSaldoAwal ? `<div class="tx-meta">Saldo awal ${formatRupiah(row.SALDO_AWAL_MUTASI)}</div>` : ''}
                         </div>
-                        <div class="flex-shrink-0 d-flex flex-column align-items-end">
-                            <div class="tx-amount num ${amountClass}">${amountText}</div>
-                            <div class="tx-bal num">Saldo ${formatRupiah(nSaldoAkhir)}</div>
-                            ${opts.showDelete ? `<button type="button" class="btn-del-row mt-2 no-print" onclick="hapusBaris(${fileIndex}, ${origIndex})">Hapus</button>` : ''}
+                        <div class="tx-side num">
+                            <div class="tx-amount ${isIn ? 'text-debet' : 'text-kredit'}">${isIn ? '+' + formatRupiah(masuk) : (keluar > 0 ? '-' + formatRupiah(keluar) : 'Rp 0')}</div>
+                            <div class="tx-bal">${formatRupiah(row.SALDO_AKHIR_MUTASI)}</div>
+                            ${opts.showDelete ? `<button type="button" class="btn-del-row mt-1 no-print" onclick="hapusBaris(${fileIndex}, ${origIndex})">Hapus</button>` : ''}
                         </div>
                     </div>`;
             });
 
-            section.innerHTML = `${headerHtml}<div class="tx-list">${cardsHtml}</div>`;
+            section.innerHTML = `${headerHtml}<div>${cardsHtml}</div>`;
             container.appendChild(section);
             return;
         }
@@ -1719,10 +1172,16 @@
         const opt = {
             margin: 8,
             filename: 'Laporan_BRImo_Lengkap.pdf',
-            html2canvas: { scale: 2 },
+            html2canvas: { scale: 2, ignoreElements: (el) => el.classList.contains('no-print') },
             jsPDF: { unit: 'mm', format: [215, 330], orientation: 'portrait' }
         };
-        html2pdf().set(opt).from(element).save();
+        const tertutup = [...element.querySelectorAll('details:not([open])')];
+        tertutup.forEach((d) => d.open = true);
+        element.classList.add('pdf-mode');
+        html2pdf().set(opt).from(element).save().finally(() => {
+            element.classList.remove('pdf-mode');
+            tertutup.forEach((d) => d.open = false);
+        });
     }
 </script>
 
