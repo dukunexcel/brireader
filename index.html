@@ -83,9 +83,26 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
 </header>
 
 <main class="app-shell">
+    <!-- Banner Instalasi PWA -->
+    <div id="installBanner" class="panel-card d-none no-print py-2 px-3 mb-2" style="background:#EBF3FB; border-color:#BFD7F2;">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <img src="./icon-192.png" alt="Logo" width="32" height="32" style="border-radius:8px; flex-shrink:0;">
+                <div class="min-w-0">
+                    <div class="fw-bold small text-truncate" style="color:var(--dark);">Instal BRImo Reader</div>
+                    <div class="text-muted text-truncate" style="font-size:0.72rem;">Agar muncul di menu Bagikan & bisa offline</div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" class="btn btn-sm btn-primary fw-semibold px-3" id="btnInstallPwa">Instal</button>
+                <button type="button" class="btn-close ms-1" style="font-size:0.7rem;" aria-label="Tutup banner" onclick="tutupBannerInstal()"></button>
+            </div>
+        </div>
+    </div>
+
     <!-- Status Toast/Alert -->
     <div id="statusInfo" class="alert d-none py-2 px-3 small rounded-3 no-print mb-2" role="alert"></div>
-    <div id="savePromptBar" class="panel-card d-none no-print py-2 px-3 mb-2" style="border-left: 4px solid var(--bri-orange);">
+    <div id="savePromptBar" class="panel-card d-none no-print py-2 px-3 mb-2" style="border-left: 4px solid var(--orange);">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="small" id="savePromptText">File siap dibaca.</div>
             <div class="d-flex gap-2">
@@ -145,17 +162,24 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
   <div class="offcanvas-body pt-0">
     <div class="row g-2 small">
       <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center mb-1"><span>Kategori yang ditampilkan</span>
-          <span><button type="button" class="btn btn-link btn-sm p-0" onclick="pilihKategori(true)">Pilih semua</button>
-          <button type="button" class="btn btn-link btn-sm p-0 ms-3" onclick="pilihKategori(false)">Kosongkan</button></span></div>
-        <div class="d-flex flex-wrap gap-2">
-<input type="checkbox" class="btn-check cat-check" id="cat0" value="Transfer" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat0">Transfer</label>
-<input type="checkbox" class="btn-check cat-check" id="cat1" value="BRIVA / Belanja" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat1">BRIVA / Belanja</label>
-<input type="checkbox" class="btn-check cat-check" id="cat2" value="Pulsa / Data" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat2">Pulsa / Data</label>
-<input type="checkbox" class="btn-check cat-check" id="cat3" value="E-Wallet" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat3">E-Wallet</label>
-<input type="checkbox" class="btn-check cat-check" id="cat4" value="Biaya & Pajak" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat4">Biaya & Pajak</label>
-<input type="checkbox" class="btn-check cat-check" id="cat5" value="Bunga" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat5">Bunga Bank</label>
-<input type="checkbox" class="btn-check cat-check" id="cat6" value="Lainnya" checked onchange="applyFilters()"><label class="btn btn-sm btn-outline-primary rounded-pill" for="cat6">Lainnya</label>
+        <div class="mb-1">Kategori yang ditampilkan</div>
+        <div class="dropdown w-100">
+          <button type="button" class="form-select text-start" id="catDropdownBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+            Semua kategori (7/7)
+          </button>
+          <div class="dropdown-menu w-100 p-2 shadow" style="max-height:260px; overflow-y:auto;">
+            <div class="d-flex justify-content-between align-items-center pb-2 mb-1 border-bottom">
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="pilihKategori(true)">Pilih semua</button>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-danger" onclick="pilihKategori(false)">Kosongkan</button>
+            </div>
+            <label class="dropdown-item rounded d-flex align-items-center gap-2 py-2" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0 cat-check" id="cat0" value="Transfer" checked onchange="applyFilters()"><span>Transfer</span></label>
+            <label class="dropdown-item rounded d-flex align-items-center gap-2 py-2" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0 cat-check" id="cat1" value="BRIVA / Belanja" checked onchange="applyFilters()"><span>BRIVA / Belanja</span></label>
+            <label class="dropdown-item rounded d-flex align-items-center gap-2 py-2" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0 cat-check" id="cat2" value="Pulsa / Data" checked onchange="applyFilters()"><span>Pulsa / Data</span></label>
+            <label class="dropdown-item rounded d-flex align-items-center gap-2 py-2" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0 cat-check" id="cat3" value="E-Wallet" checked onchange="applyFilters()"><span>E-Wallet</span></label>
+            <label class="dropdown-item rounded d-flex align-items-center gap-2 py-2" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0 cat-check" id="cat4" value="Biaya & Pajak" checked onchange="applyFilters()"><span>Biaya & Pajak</span></label>
+            <label class="dropdown-item rounded d-flex align-items-center gap-2 py-2" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0 cat-check" id="cat5" value="Bunga" checked onchange="applyFilters()"><span>Bunga Bank</span></label>
+            <label class="dropdown-item rounded d-flex align-items-center gap-2 py-2" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0 cat-check" id="cat6" value="Lainnya" checked onchange="applyFilters()"><span>Lainnya</span></label>
+          </div>
         </div>
       </div>
       <label class="col-12">Urutkan<select id="sortSelect" class="form-select" onchange="applyFilters()"><option value="asc">Terlama</option><option value="desc">Terbaru</option><option value="max">Terbesar</option></select></label>
@@ -182,7 +206,7 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
 <div class="modal fade no-print" id="vaultModal" tabindex="-1" aria-labelledby="vaultModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header py-2" style="background:var(--bri-blue); color:#fff;">
+            <div class="modal-header py-2" style="background:var(--blue); color:#fff;">
                 <h5 class="modal-title fs-6 fw-bold" id="vaultModalLabel">Arsip CSV Lokal (Tersimpan di HP)</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
@@ -254,10 +278,6 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
         const items = await getAllVaultItems();
         const count = items.length;
         document.getElementById('vaultBadgeCount').textContent = count;
-        const mBadge = document.getElementById('vaultBadgeCountMobile');
-        if (mBadge) mBadge.textContent = count;
-        const mMenu = document.getElementById('vaultMenuCount');
-        if (mMenu) mMenu.textContent = count;
         const emptyBtn = document.getElementById('btnEmptyVault');
         document.getElementById('emptyVaultCount').textContent = count;
         emptyBtn.classList.toggle('d-none', count === 0);
@@ -306,7 +326,7 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
                     <div class="d-flex align-items-start gap-2">
                         <input type="checkbox" class="form-check-input mt-1 vault-check" value="${escapeHtml(item.id)}" checked>
                         <div class="flex-grow-1 min-w-0">
-                            <div class="fw-bold small" style="color:var(--bri-blue);">${escapeHtml(item.periodLabel)}</div>
+                            <div class="fw-bold small" style="color:var(--blue);">${escapeHtml(item.periodLabel)}</div>
                             <div class="text-muted" style="font-size:0.72rem;">${item.rowCount} transaksi · Saldo akhir <strong class="num">${formatRupiah(item.saldoAkhir)}</strong></div>
                             <div class="text-muted text-truncate" style="font-size:0.68rem;">${escapeHtml(item.fileName)} · ${dt}</div>
                         </div>
@@ -387,6 +407,54 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
         db.close();
         await refreshVaultBadge();
         await bukaArsip();
+    }
+
+
+    // === BANNER INSTALASI PWA ===
+    let deferredInstallPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (!isStandalone && sessionStorage.getItem('hideInstallBanner') !== '1') {
+            document.getElementById('installBanner').classList.remove('d-none');
+        }
+    });
+
+    document.getElementById('btnInstallPwa').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('installBanner').classList.add('d-none');
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        document.getElementById('installBanner').classList.add('d-none');
+    });
+
+    function tutupBannerInstal() {
+        sessionStorage.setItem('hideInstallBanner', '1');
+        document.getElementById('installBanner').classList.add('d-none');
+    }
+
+    function updateCatDropdownLabel() {
+        const all = document.querySelectorAll('.cat-check');
+        const checked = document.querySelectorAll('.cat-check:checked');
+        const btn = document.getElementById('catDropdownBtn');
+        if (!btn) return;
+        if (checked.length === all.length) {
+            btn.textContent = `Semua kategori (${all.length}/${all.length})`;
+        } else if (checked.length === 0) {
+            btn.textContent = 'Tidak ada kategori dipilih';
+        } else if (checked.length === 1) {
+            const lbl = checked[0].nextElementSibling;
+            btn.textContent = lbl ? lbl.textContent : `1/${all.length} dipilih`;
+        } else {
+            btn.textContent = `${checked.length}/${all.length} kategori dipilih`;
+        }
     }
 
     // === REGISTRASI SERVICE WORKER, SHARE TARGET & FILE HANDLING API (PWA) ===
@@ -758,8 +826,6 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
         const hasRows = totalRows > 0;
         document.getElementById('btnExcel').disabled = !hasRows;
         document.getElementById('btnPdf').disabled = !hasRows;
-        const btnExpMob = document.getElementById('btnExportMobile');
-        if (btnExpMob) btnExpMob.disabled = !hasRows;
 
         pendingSaveFiles = newPending;
         const promptBar = document.getElementById('savePromptBar');
@@ -817,6 +883,7 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
 
     function updateView() {
         const opts = getUiOptions();
+        updateCatDropdownLabel();
         consolidatedData = [];
         recapDataArray = [];
         document.getElementById('kpiOutput').innerHTML = "";
@@ -954,7 +1021,7 @@ summary.file-title{display:list-item;cursor:pointer;margin:0}details[open]>summa
                 cards += `
                     <div class="recap-mini-card">
                         <div class="d-flex justify-content-between align-items-center">
-                            <strong style="color:var(--bri-blue);">${escapeHtml(item.periode)}</strong>
+                            <strong style="color:var(--blue);">${escapeHtml(item.periode)}</strong>
                             <span class="badge bg-light text-dark border">${item.jumlahTx} tx</span>
                         </div>
                         <div class="recap-mini-stats num">
