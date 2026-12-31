@@ -397,6 +397,64 @@
             font-size: 0.78rem;
         }
 
+        /* Full-width / Zero Double Bezel di Mobile */
+        @media (max-width: 767.98px) {
+            .app-shell {
+                padding: 8px 0 32px 0;
+            }
+            .panel-card,
+            .kpi-grid,
+            #statusInfo {
+                margin-left: 8px;
+                margin-right: 8px;
+            }
+            .panel-card {
+                padding: 10px 10px;
+                border-radius: 10px;
+            }
+            .recap-section,
+            .file-section {
+                border-left: none;
+                border-right: none;
+                border-radius: 0;
+                padding: 10px 0 0 0;
+                margin-bottom: 10px;
+                box-shadow: none;
+            }
+            .file-title {
+                padding: 0 10px 8px 10px;
+                margin-bottom: 0;
+                font-size: 0.92rem;
+            }
+            .tx-list {
+                padding: 0 8px 8px 8px;
+            }
+            .recap-mobile-grid {
+                padding: 0 8px 8px 8px;
+            }
+            .acc-table {
+                font-size: 0.74rem;
+            }
+            .acc-table thead th {
+                padding: 6px 5px;
+                font-size: 0.68rem;
+            }
+            .acc-table tbody td {
+                padding: 5px 5px;
+            }
+            .acc-column {
+                min-width: 0;
+            }
+            .filter-chip {
+                padding: 5px 10px;
+                font-size: 0.76rem;
+            }
+            .btn-group-sm .btn,
+            .btn-sm {
+                white-space: nowrap;
+            }
+        }
+
         /* Print / PDF F4 */
         @media print {
             .no-print { display: none !important; }
@@ -424,6 +482,9 @@
         </div>
         <div class="d-flex align-items-center gap-1 flex-shrink-0">
             <input type="file" id="csvFiles" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" multiple>
+            <button type="button" class="topbar-btn" id="btnVault" onclick="bukaArsip()" title="Arsip CSV Tersimpan">
+                Arsip (<span id="vaultBadgeCount">0</span>)
+            </button>
             <button type="button" class="topbar-btn topbar-btn-accent" onclick="document.getElementById('csvFiles').click()">
                 + CSV
             </button>
@@ -439,7 +500,16 @@
 
 <main class="app-shell">
     <!-- Status Toast/Alert -->
-    <div id="statusInfo" class="alert d-none py-2 px-3 small rounded-3 no-print mb-3" role="alert"></div>
+    <div id="statusInfo" class="alert d-none py-2 px-3 small rounded-3 no-print mb-2" role="alert"></div>
+    <div id="savePromptBar" class="panel-card d-none no-print py-2 px-3 mb-2" style="border-left: 4px solid var(--bri-orange);">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="small" id="savePromptText">File siap dibaca.</div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-primary fw-semibold" onclick="simpanFileAktifKeArsip()">Simpan ke Arsip</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="tutupPromptSimpan()">Baca Saja</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Empty State (saat belum ada file) -->
     <section id="emptyState" class="panel-card empty-state no-print">
@@ -451,6 +521,9 @@
         <div class="d-flex flex-wrap justify-content-center gap-2">
             <button type="button" class="btn btn-primary fw-semibold px-4" onclick="document.getElementById('csvFiles').click()">
                 Pilih File CSV
+            </button>
+            <button type="button" class="btn btn-outline-primary fw-semibold px-3 d-none" id="btnEmptyVault" onclick="bukaArsip()">
+                Buka Arsip (<span id="emptyVaultCount">0</span>)
             </button>
             <button type="button" class="btn btn-outline-secondary fw-semibold" onclick="mulaiProses()" id="btnProsesManual" style="display:none;">
                 Proses Ulang
@@ -464,17 +537,29 @@
     <!-- Panel Kontrol & Filter (muncul setelah data masuk) -->
     <section id="controlPanel" class="panel-card no-print d-none">
         <div class="row g-2 align-items-center mb-2">
-            <div class="col-12 col-md-5">
-                <input type="search" id="searchInput" class="form-control form-control-sm" placeholder="🔍 Cari keterangan, nominal, atau tanggal..." oninput="applyFilters()">
+            <div class="col-12 col-md-4">
+                <input type="search" id="searchInput" class="form-control form-control-sm" placeholder="🔍 Cari keterangan, bank, nominal..." oninput="applyFilters()">
             </div>
             <div class="col-6 col-md-3">
-                <select id="sortSelect" class="form-select form-select-sm" onchange="applyFilters()">
-                    <option value="asc">Urutan: Terlama → Terbaru</option>
-                    <option value="desc">Urutan: Terbaru → Terlama</option>
-                    <option value="max">Nominal Terbesar dulu</option>
+                <select id="categorySelect" class="form-select form-select-sm" onchange="applyFilters()">
+                    <option value="all">Semua Kategori</option>
+                    <option value="Transfer">Transfer</option>
+                    <option value="BRIVA / Belanja">BRIVA / Belanja</option>
+                    <option value="Pulsa / Data">Pulsa / Data</option>
+                    <option value="E-Wallet">E-Wallet</option>
+                    <option value="Biaya & Pajak">Biaya & Pajak</option>
+                    <option value="Bunga">Bunga Bank</option>
+                    <option value="Lainnya">Lainnya</option>
                 </select>
             </div>
-            <div class="col-6 col-md-4 d-flex gap-1 justify-content-end">
+            <div class="col-6 col-md-2">
+                <select id="sortSelect" class="form-select form-select-sm" onchange="applyFilters()">
+                    <option value="asc">Terlama</option>
+                    <option value="desc">Terbaru</option>
+                    <option value="max">Terbesar</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-1 justify-content-end">
                 <div class="btn-group btn-group-sm" role="group" aria-label="Mode tampilan">
                     <button type="button" class="btn btn-outline-primary active" id="viewCardBtn" onclick="setViewMode('card')">Kartu</button>
                     <button type="button" class="btn btn-outline-primary" id="viewTableBtn" onclick="setViewMode('table')">Tabel</button>
@@ -491,7 +576,7 @@
                 <button type="button" class="filter-chip active" data-filter="all" onclick="setTypeFilter('all')">Semua</button>
                 <button type="button" class="filter-chip chip-in" data-filter="in" onclick="setTypeFilter('in')">Masuk (+)</button>
                 <button type="button" class="filter-chip chip-out" data-filter="out" onclick="setTypeFilter('out')">Keluar (-)</button>
-                <button type="button" class="filter-chip" data-filter="admin" onclick="setTypeFilter('admin')">Biaya / Admin</button>
+                <button type="button" class="filter-chip" data-filter="admin" onclick="setTypeFilter('admin')">Biaya</button>
             </div>
             <div class="d-flex align-items-center gap-2 small">
                 <span class="text-muted" id="filteredCountInfo"></span>
@@ -524,11 +609,41 @@
                     <span>Tombol Hapus Baris</span>
                 </label>
             </div>
+            <div class="row g-2 mb-2 align-items-end">
+                <div class="col-6 col-md-3">
+                    <label class="form-label small text-muted mb-1" for="dateFrom">Dari Tanggal</label>
+                    <input type="date" id="dateFrom" class="form-control form-control-sm" onchange="applyFilters()">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small text-muted mb-1" for="dateTo">Sampai Tanggal</label>
+                    <input type="date" id="dateTo" class="form-control form-control-sm" onchange="applyFilters()">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small text-muted mb-1" for="minAmount">Nominal Min (Rp)</label>
+                    <input type="number" id="minAmount" class="form-control form-control-sm" min="0" step="1000" placeholder="0" oninput="applyFilters()">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="toggle-item w-100">
+                        <input type="checkbox" class="form-check-input m-0" id="hideSmallFees" onchange="applyFilters()">
+                        <span>Sembunyi ≤ Rp 5.000</span>
+                    </label>
+                </div>
+            </div>
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 small text-muted">
-                <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
-                    <input type="checkbox" class="form-check-input m-0" id="exportFilteredOnly">
-                    <span>Ekspor Excel/PDF hanya baris yang sedang difilter</span>
-                </label>
+                <div class="d-flex flex-wrap gap-3">
+                    <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
+                        <input type="checkbox" class="form-check-input m-0" id="colShowCategory" checked onchange="applyFilters()">
+                        <span>Lencana Kategori</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
+                        <input type="checkbox" class="form-check-input m-0" id="colShowDesk" onchange="applyFilters()">
+                        <span>Detail Teller</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
+                        <input type="checkbox" class="form-check-input m-0" id="exportFilteredOnly">
+                        <span>Ekspor hasil filter saja</span>
+                    </label>
+                </div>
                 <span>Mapping: Bank Kredit = Masuk · Bank Debet = Keluar</span>
             </div>
         </div>
@@ -540,12 +655,213 @@
         <div id="recapOutput"></div>
         <div id="detailOutput"></div>
     </div>
+
+<!-- Modal Arsip Lokal (IndexedDB) -->
+<div class="modal fade no-print" id="vaultModal" tabindex="-1" aria-labelledby="vaultModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header py-2" style="background:var(--bri-blue); color:#fff;">
+                <h5 class="modal-title fs-6 fw-bold" id="vaultModalLabel">Arsip CSV Lokal (Tersimpan di HP)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body p-2">
+                <p class="small text-muted px-1 mb-2">Semua file tersimpan lokal di perangkatmu (IndexedDB). Centang lebih dari 1 periode untuk menggabungkan rekap.</p>
+                <div id="vaultList" class="d-flex flex-column gap-2"></div>
+            </div>
+            <div class="modal-footer py-2 d-flex justify-content-between">
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="hapusSemuaArsip()">Hapus Semua</button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-sm btn-primary fw-semibold" onclick="bukaArsipTerpilih()">Buka Terpilih</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const SHARE_DB_NAME = 'brimo-share-db';
     const SHARE_STORE_NAME = 'files';
+    const VAULT_DB_NAME = 'brimo-vault-db';
+    const VAULT_STORE_NAME = 'statements';
+    let pendingSaveFiles = []; // { fileName, rawText, periodLabel, sortVal, rowCount, saldoAwal, saldoAkhir, id }
+    let vaultModalInstance = null;
+
+    function cleanCsvFilename(name) {
+        let s = String(name || 'mutasi_brimo.csv').trim();
+        // Hilangkan ekstensi .pdf palsu di belakang .csv (bug BRImo)
+        s = s.replace(/\.csv\.pdf$/i, '.csv');
+        if (!/\.csv$/i.test(s)) s += '.csv';
+        return s;
+    }
+
+    function openVaultDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(VAULT_DB_NAME, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(VAULT_STORE_NAME)) {
+                    db.createObjectStore(VAULT_STORE_NAME, { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function getAllVaultItems() {
+        try {
+            const db = await openVaultDB();
+            const items = await new Promise((resolve, reject) => {
+                const tx = db.transaction(VAULT_STORE_NAME, 'readonly');
+                const req = tx.objectStore(VAULT_STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+            db.close();
+            return items.sort((a, b) => (a.sortVal || 0) - (b.sortVal || 0));
+        } catch (err) {
+            console.error('Vault read error:', err);
+            return [];
+        }
+    }
+
+    async function refreshVaultBadge() {
+        const items = await getAllVaultItems();
+        const count = items.length;
+        document.getElementById('vaultBadgeCount').textContent = count;
+        const emptyBtn = document.getElementById('btnEmptyVault');
+        document.getElementById('emptyVaultCount').textContent = count;
+        emptyBtn.classList.toggle('d-none', count === 0);
+    }
+
+    async function simpanFileAktifKeArsip() {
+        if (pendingSaveFiles.length === 0) return;
+        try {
+            const db = await openVaultDB();
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(VAULT_STORE_NAME, 'readwrite');
+                const store = tx.objectStore(VAULT_STORE_NAME);
+                for (const item of pendingSaveFiles) {
+                    store.put(item);
+                }
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            db.close();
+            const savedCount = pendingSaveFiles.length;
+            pendingSaveFiles = [];
+            document.getElementById('savePromptBar').classList.add('d-none');
+            await refreshVaultBadge();
+            showStatus(`${savedCount} file CSV berhasil disimpan ke Arsip Lokal (bebas dari label .pdf BRImo).`, 'success');
+        } catch (err) {
+            console.error('Vault save error:', err);
+            showStatus('Gagal menyimpan ke Arsip Lokal.', 'danger');
+        }
+    }
+
+    function tutupPromptSimpan() {
+        pendingSaveFiles = [];
+        document.getElementById('savePromptBar').classList.add('d-none');
+    }
+
+    async function bukaArsip() {
+        const items = await getAllVaultItems();
+        const listEl = document.getElementById('vaultList');
+        if (items.length === 0) {
+            listEl.innerHTML = '<div class="text-center text-muted small py-4">Belum ada file CSV tersimpan. Bagikan atau pilih file CSV lalu klik <strong>Simpan ke Arsip</strong>.</div>';
+        } else {
+            listEl.innerHTML = items.map((item) => {
+                const dt = new Date(item.savedAt || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                return `
+                <div class="border rounded-3 p-2 bg-white">
+                    <div class="d-flex align-items-start gap-2">
+                        <input type="checkbox" class="form-check-input mt-1 vault-check" value="${escapeHtml(item.id)}" checked>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-bold small" style="color:var(--bri-blue);">${escapeHtml(item.periodLabel)}</div>
+                            <div class="text-muted" style="font-size:0.72rem;">${item.rowCount} transaksi · Saldo akhir <strong class="num">${formatRupiah(item.saldoAkhir)}</strong></div>
+                            <div class="text-muted text-truncate" style="font-size:0.68rem;">${escapeHtml(item.fileName)} · ${dt}</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-1 mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.72rem;" onclick="bukaSatuArsip('${escapeHtml(item.id)}')">Buka</button>
+                        <button type="button" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:0.72rem;" onclick="unduhCsvDariArsip('${escapeHtml(item.id)}')">⬇ .csv</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:0.72rem;" onclick="hapusSatuArsip('${escapeHtml(item.id)}')">Hapus</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        if (!vaultModalInstance) {
+            vaultModalInstance = new bootstrap.Modal(document.getElementById('vaultModal'));
+        }
+        vaultModalInstance.show();
+    }
+
+    async function bukaSatuArsip(id) {
+        const items = await getAllVaultItems();
+        const found = items.find((i) => i.id === id);
+        if (!found) return;
+        if (vaultModalInstance) vaultModalInstance.hide();
+        const file = new File([found.rawText], cleanCsvFilename(found.fileName), { type: 'text/csv' });
+        await eksekusiData([file], false);
+    }
+
+    async function bukaArsipTerpilih() {
+        const checkedIds = Array.from(document.querySelectorAll('.vault-check:checked')).map((c) => c.value);
+        if (checkedIds.length === 0) return alert('Centang minimal 1 file arsip!');
+        const items = await getAllVaultItems();
+        const selected = items.filter((i) => checkedIds.includes(i.id));
+        if (selected.length === 0) return;
+        if (vaultModalInstance) vaultModalInstance.hide();
+        const files = selected.map((i) => new File([i.rawText], cleanCsvFilename(i.fileName), { type: 'text/csv' }));
+        await eksekusiData(files, false);
+        showStatus(`Membuka ${files.length} periode gabungan dari Arsip Lokal.`, 'info');
+    }
+
+    async function unduhCsvDariArsip(id) {
+        const items = await getAllVaultItems();
+        const found = items.find((i) => i.id === id);
+        if (!found) return;
+        const blob = new Blob([found.rawText], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = cleanCsvFilename(found.fileName);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function hapusSatuArsip(id) {
+        if (!confirm('Hapus file ini dari Arsip Lokal?')) return;
+        const db = await openVaultDB();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(VAULT_STORE_NAME, 'readwrite');
+            tx.objectStore(VAULT_STORE_NAME).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+        await refreshVaultBadge();
+        await bukaArsip();
+    }
+
+    async function hapusSemuaArsip() {
+        if (!confirm('Hapus semua file dari Arsip Lokal?')) return;
+        const db = await openVaultDB();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(VAULT_STORE_NAME, 'readwrite');
+            tx.objectStore(VAULT_STORE_NAME).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+        await refreshVaultBadge();
+        await bukaArsip();
+    }
 
     // === REGISTRASI SERVICE WORKER, SHARE TARGET & FILE HANDLING API (PWA) ===
     if ('serviceWorker' in navigator) {
@@ -617,6 +933,7 @@
 
     // Handler untuk "Bagikan ke BRImo Reader" (Android Web Share Target)
     window.addEventListener('DOMContentLoaded', () => {
+        refreshVaultBadge();
         // Default: kartu di HP, tabel di desktop
         if (window.innerWidth >= 992) {
             setViewMode('table', false);
@@ -757,19 +1074,48 @@
         return info;
     }
 
+    function detectCategory(row) {
+        const text = `${row.REMARK_CUSTOM || ''} ${row.DESK_TRAN || ''}`.toUpperCase();
+        if (/\b(ADMIN FEE|MONTHLY FEE|BIAYA|PAJAK|TAX)\b|\bADMIN\b/.test(text) && !/TRANSFER\s+BI-?FAST/.test(text)) {
+            return 'Biaya & Pajak';
+        }
+        if (/\b(INTEREST|BUNGA)\b/.test(text)) {
+            return 'Bunga';
+        }
+        if (/BRIVA|SHOPEE|TOKOPEDIA|BUKALAPAK|LAZADA|BLIBLI|DOKU|NUSA SATU/.test(text)) {
+            return 'BRIVA / Belanja';
+        }
+        if (/DATA\s+TRI|ISATDT|\bISAT\b|TELKOMSEL|TSEL|\bXL\b|AXIS|SMARTFREN|PULSA|PAKET\s+DATA/.test(text)) {
+            return 'Pulsa / Data';
+        }
+        if (/GOPAY|OVO|DANA|SHOPEEPAY|LINKAJA|E-?WALLET/.test(text)) {
+            return 'E-Wallet';
+        }
+        if (/TRANSFER|BI-?FAST|TRFLA|\bFROM\b.*ATM/.test(text)) {
+            return 'Transfer';
+        }
+        return 'Lainnya';
+    }
+
     function isAdminRow(row) {
-        const text = String(row.REMARK_CUSTOM || '').toUpperCase();
-        return /ADMIN|BIAYA|FEE|PAJAK|BIFAST|BI-FAST/.test(text);
+        return detectCategory(row) === 'Biaya & Pajak';
     }
 
     function getUiOptions() {
         return {
             search: (document.getElementById('searchInput').value || '').trim().toLowerCase(),
+            category: document.getElementById('categorySelect').value || 'all',
+            dateFrom: document.getElementById('dateFrom').value || '',
+            dateTo: document.getElementById('dateTo').value || '',
+            minAmount: parseFloat(document.getElementById('minAmount').value) || 0,
+            hideSmallFees: document.getElementById('hideSmallFees').checked,
             sort: document.getElementById('sortSelect').value || 'asc',
             showNo: document.getElementById('colShowNo').checked,
             showSaldoAwal: document.getElementById('colShowSaldoAwal').checked,
             showTime: document.getElementById('colShowTime').checked,
             showDelete: document.getElementById('colShowDelete').checked,
+            showCategory: document.getElementById('colShowCategory').checked,
+            showDesk: document.getElementById('colShowDesk').checked,
             exportFilteredOnly: document.getElementById('exportFilteredOnly').checked
         };
     }
@@ -793,6 +1139,11 @@
 
     function resetFilter() {
         document.getElementById('searchInput').value = '';
+        document.getElementById('categorySelect').value = 'all';
+        document.getElementById('dateFrom').value = '';
+        document.getElementById('dateTo').value = '';
+        document.getElementById('minAmount').value = '';
+        document.getElementById('hideSmallFees').checked = false;
         document.getElementById('sortSelect').value = 'asc';
         setTypeFilter('all');
     }
@@ -808,7 +1159,7 @@
         eksekusiData(files);
     }
 
-    async function eksekusiData(files) {
+    async function eksekusiData(files, offerSave = true) {
         document.getElementById('emptyState').classList.add('d-none');
         document.getElementById('controlPanel').classList.remove('d-none');
         document.getElementById('kpiOutput').innerHTML = "";
@@ -818,6 +1169,7 @@
         allFilesData = [];
         deletedCount = 0;
         let missingHeaderFiles = [];
+        let newPending = [];
 
         for (let file of files) {
             const headText = await file.slice(0, 5).text();
@@ -825,13 +1177,33 @@
                 missingHeaderFiles.push(`${file.name} (ini file PDF asli, bukan CSV)`);
                 continue;
             }
-            const rawInfo = parseDateFromFilename(file.name);
+            const cleanedName = cleanCsvFilename(file.name);
+            const rawInfo = parseDateFromFilename(cleanedName);
+            const rawText = await file.text();
             const result = await readCsvAsync(file);
             if (result.headers && result.headers.length > 0 && !result.headers.includes('TGL_TRAN')) {
-                missingHeaderFiles.push(`${file.name} (kolom ditemukan: ${result.headers.join(', ')})`);
+                missingHeaderFiles.push(`${cleanedName} (kolom ditemukan: ${result.headers.join(', ')})`);
             }
             const info = inferPeriodLabel(rawInfo, result.data);
             allFilesData.push({ info, data: result.data });
+
+            if (offerSave && result.data.length > 0) {
+                const norekSuffix = String(result.data[0].NOREK || '').slice(-4) || 'rek';
+                const vaultId = `${info.sortVal || cleanedName}_${norekSuffix}`;
+                const sAwal = parseNominal(result.data[0].SALDO_AWAL_MUTASI);
+                const sAkhir = parseNominal(result.data[result.data.length - 1].SALDO_AKHIR_MUTASI);
+                newPending.push({
+                    id: vaultId,
+                    fileName: cleanedName,
+                    periodLabel: info.label,
+                    sortVal: info.sortVal || 0,
+                    rowCount: result.data.length,
+                    saldoAwal: sAwal,
+                    saldoAkhir: sAkhir,
+                    rawText,
+                    savedAt: Date.now()
+                });
+            }
         }
 
         if (missingHeaderFiles.length > 0) {
@@ -849,6 +1221,16 @@
         const hasRows = totalRows > 0;
         document.getElementById('btnExcel').disabled = !hasRows;
         document.getElementById('btnPdf').disabled = !hasRows;
+
+        pendingSaveFiles = newPending;
+        const promptBar = document.getElementById('savePromptBar');
+        if (offerSave && pendingSaveFiles.length > 0) {
+            const labels = pendingSaveFiles.map((p) => `${p.periodLabel} (${p.rowCount} tx)`).join(', ');
+            document.getElementById('savePromptText').innerHTML = `Simpan ke Arsip Lokal agar bisa digabung bulan lain? <strong>${escapeHtml(labels)}</strong>`;
+            promptBar.classList.remove('d-none');
+        } else {
+            promptBar.classList.add('d-none');
+        }
     }
 
     function filterAndSortRows(rows, opts) {
@@ -858,12 +1240,22 @@
             const nIn = parseNominal(row.MUTASI_KREDIT);
             const nOut = parseNominal(row.MUTASI_DEBET);
 
+            const amt = Math.max(nIn, nOut);
+            const cat = detectCategory(row);
+            const rowDate = String(row.TGL_TRAN || '').slice(0, 10);
+
             if (currentTypeFilter === 'in' && nIn <= 0) return false;
             if (currentTypeFilter === 'out' && nOut <= 0) return false;
-            if (currentTypeFilter === 'admin' && !isAdminRow(row)) return false;
+            if (currentTypeFilter === 'admin' && cat !== 'Biaya & Pajak') return false;
+
+            if (opts.category !== 'all' && cat !== opts.category) return false;
+            if (opts.dateFrom && rowDate && rowDate < opts.dateFrom) return false;
+            if (opts.dateTo && rowDate && rowDate > opts.dateTo) return false;
+            if (opts.minAmount > 0 && amt < opts.minAmount) return false;
+            if (opts.hideSmallFees && amt <= 5000) return false;
 
             if (opts.search) {
-                const hay = `${row.TGL_TRAN || ''} ${row.REMARK_CUSTOM || ''} ${nIn} ${nOut} ${row.SALDO_AKHIR_MUTASI || ''}`.toLowerCase();
+                const hay = `${row.TGL_TRAN || ''} ${row.REMARK_CUSTOM || ''} ${row.DESK_TRAN || ''} ${cat} ${nIn} ${nOut} ${row.SALDO_AKHIR_MUTASI || ''}`.toLowerCase();
                 if (!hay.includes(opts.search)) return false;
             }
             return true;
@@ -910,7 +1302,7 @@
 
         // Update indikator filter & tombol reset/restore
         const infoEl = document.getElementById('filteredCountInfo');
-        const hasFilter = opts.search !== '' || currentTypeFilter !== 'all' || opts.sort !== 'asc';
+        const hasFilter = opts.search !== '' || currentTypeFilter !== 'all' || opts.category !== 'all' || opts.dateFrom !== '' || opts.dateTo !== '' || opts.minAmount > 0 || opts.hideSmallFees || opts.sort !== 'asc';
         infoEl.textContent = totalAll > 0 ? `Menampilkan ${totalShown} dari ${totalAll} baris` : '';
         document.getElementById('btnResetFilter').classList.toggle('d-none', !hasFilter);
 
@@ -1111,6 +1503,7 @@
             consolidatedData.push({
                 "Periode": label,
                 "Tanggal": row.TGL_TRAN || "",
+                "Kategori": detectCategory(row),
                 "Saldo Awal": nSaldoAwal,
                 "Debit (Masuk)": nDebet,
                 "Kredit (Keluar)": nKredit,
@@ -1152,8 +1545,10 @@
                                 ${opts.showNo ? `<span class="fw-bold">#${idx + 1}</span>` : ''}
                                 <span>${escapeHtml(formatTanggalRingkas(row.TGL_TRAN, opts.showTime))}</span>
                                 ${badgeHtml}
+                                ${opts.showCategory ? `<span class="badge bg-light text-secondary border" style="font-size:0.65rem;">${escapeHtml(detectCategory(row))}</span>` : ''}
                             </div>
                             <div class="tx-desc">${escapeHtml(row.REMARK_CUSTOM || '-')}</div>
+                            ${opts.showDesk && row.DESK_TRAN ? `<div class="text-muted mt-1" style="font-size:0.7rem; word-break:break-all;">${escapeHtml(row.DESK_TRAN)}</div>` : ''}
                             ${opts.showSaldoAwal ? `<div class="small text-muted mt-1 num">Saldo awal: ${formatRupiah(nSaldoAwal)}</div>` : ''}
                         </div>
                         <div class="flex-shrink-0 d-flex flex-column align-items-end">
@@ -1185,7 +1580,11 @@
                     <td>${formatAccounting(nDebet, "text-debet")}</td>
                     <td>${formatAccounting(nKredit, "text-kredit")}</td>
                     <td>${formatAccounting(nSaldoAkhir, "fw-bold")}</td>
-                    <td style="min-width:220px;"><small>${escapeHtml(row.REMARK_CUSTOM || '-')}</small></td>
+                    <td style="min-width:220px;">
+                        <small>${escapeHtml(row.REMARK_CUSTOM || '-')}</small>
+                        ${opts.showCategory ? `<div><span class="badge bg-light text-secondary border mt-1" style="font-size:0.65rem;">${escapeHtml(detectCategory(row))}</span></div>` : ''}
+                        ${opts.showDesk && row.DESK_TRAN ? `<div class="text-muted mt-1" style="font-size:0.68rem; word-break:break-all;">${escapeHtml(row.DESK_TRAN)}</div>` : ''}
+                    </td>
                     ${opts.showDelete ? `<td class="text-center no-print"><button type="button" class="btn-del-row" onclick="hapusBaris(${fileIndex}, ${origIndex})">✕</button></td>` : ''}
                 </tr>`;
         });
@@ -1223,6 +1622,7 @@
                 rows.push({
                     "Periode": obj.info.label,
                     "Tanggal": row.TGL_TRAN || "",
+                    "Kategori": detectCategory(row),
                     "Saldo Awal": parseNominal(row.SALDO_AWAL_MUTASI),
                     "Debit (Masuk)": parseNominal(row.MUTASI_KREDIT),
                     "Kredit (Keluar)": parseNominal(row.MUTASI_DEBET),
