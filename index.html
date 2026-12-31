@@ -30,6 +30,7 @@
         }
 
         * { box-sizing: border-box; }
+        html, body { max-width: 100%; overflow-x: hidden; }
         body {
             background-color: var(--bg-app);
             color: var(--text-main);
@@ -92,6 +93,39 @@
         .topbar-btn-accent:hover:not(:disabled) {
             background: #dc5f14;
             border-color: #dc5f14;
+        }
+        .topbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        @media (max-width: 767.98px) {
+            .app-topbar {
+                padding: 9px 10px;
+            }
+            .topbar-inner {
+                flex-direction: row;
+                align-items: center;
+                gap: 8px;
+            }
+            .topbar-btn {
+                padding: 6px 9px;
+                font-size: 0.85rem;
+                line-height: 1.2;
+            }
+            .topbar-btn.dropdown-toggle::after {
+                margin-left: 3px;
+                vertical-align: 0.12em;
+            }
         }
 
         .app-shell {
@@ -472,16 +506,17 @@
 
 <!-- TOP BAR RINGKAS -->
 <header class="app-topbar no-print">
-    <div class="d-flex align-items-center justify-content-between gap-2" style="max-width:1280px; margin:0 auto;">
+    <div class="topbar-inner">
         <div class="d-flex align-items-center gap-2 min-w-0">
-            <img src="./icon-192.png" alt="Logo" width="34" height="34" style="border-radius:8px; flex-shrink:0; background:#fff;">
+            <img src="./icon-192.png" alt="Logo" width="32" height="32" style="border-radius:8px; flex-shrink:0; background:#fff;">
             <div class="min-w-0">
                 <h1 class="brand-title text-truncate">BRImo Reader</h1>
                 <p class="brand-sub text-truncate" id="topSubtitle">Siap membaca CSV e-Statement</p>
             </div>
         </div>
-        <div class="d-flex align-items-center gap-1 flex-shrink-0">
-            <input type="file" id="csvFiles" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" multiple>
+        <input type="file" id="csvFiles" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" multiple>
+        <!-- Desktop: 4 tombol langsung -->
+        <div class="topbar-actions d-none d-md-flex">
             <button type="button" class="topbar-btn" id="btnVault" onclick="bukaArsip()" title="Arsip CSV Tersimpan">
                 Arsip (<span id="vaultBadgeCount">0</span>)
             </button>
@@ -494,6 +529,28 @@
             <button type="button" class="topbar-btn" id="btnPdf" onclick="eksporKePdf()" disabled>
                 PDF
             </button>
+        </div>
+        <!-- Mobile: hemat ruang jadi 1 baris dengan 2 tombol ikon (Impor & Ekspor) -->
+        <div class="d-flex d-md-none align-items-center gap-1 flex-shrink-0">
+            <div class="dropdown">
+                <button type="button" class="topbar-btn topbar-btn-accent dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Impor / Arsip">
+                    <span aria-hidden="true">↓</span>
+                    <span class="badge rounded-pill bg-dark bg-opacity-25 ms-1" id="vaultBadgeCountMobile" style="font-size:0.65rem;">0</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li><button class="dropdown-item small" type="button" onclick="document.getElementById('csvFiles').click()">+ Pilih File CSV</button></li>
+                    <li><button class="dropdown-item small" type="button" onclick="bukaArsip()">Arsip Tersimpan (<span id="vaultMenuCount">0</span>)</button></li>
+                </ul>
+            </div>
+            <div class="dropdown">
+                <button type="button" class="topbar-btn dropdown-toggle" id="btnExportMobile" data-bs-toggle="dropdown" aria-expanded="false" title="Ekspor Laporan" disabled>
+                    <span aria-hidden="true">↑</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li><button class="dropdown-item small" type="button" onclick="eksporKeExcel()">Unduh Excel (.xlsx)</button></li>
+                    <li><button class="dropdown-item small" type="button" onclick="eksporKePdf()">Simpan PDF (F4)</button></li>
+                </ul>
+            </div>
         </div>
     </div>
 </header>
@@ -732,6 +789,10 @@
         const items = await getAllVaultItems();
         const count = items.length;
         document.getElementById('vaultBadgeCount').textContent = count;
+        const mBadge = document.getElementById('vaultBadgeCountMobile');
+        if (mBadge) mBadge.textContent = count;
+        const mMenu = document.getElementById('vaultMenuCount');
+        if (mMenu) mMenu.textContent = count;
         const emptyBtn = document.getElementById('btnEmptyVault');
         document.getElementById('emptyVaultCount').textContent = count;
         emptyBtn.classList.toggle('d-none', count === 0);
@@ -1221,6 +1282,8 @@
         const hasRows = totalRows > 0;
         document.getElementById('btnExcel').disabled = !hasRows;
         document.getElementById('btnPdf').disabled = !hasRows;
+        const btnExpMob = document.getElementById('btnExportMobile');
+        if (btnExpMob) btnExpMob.disabled = !hasRows;
 
         pendingSaveFiles = newPending;
         const promptBar = document.getElementById('savePromptBar');
